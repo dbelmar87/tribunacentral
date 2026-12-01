@@ -45,9 +45,17 @@ async function getArticleBySlug(slug: string): Promise<Article | null> {
 }
 
 function getArticleCoverUrl(article: Article): string {
-  if (article.cover_image) {
-    return article.cover_image;
+  const img = (article.cover_image || "").trim();
+  const isBrokenRootUrl =
+    img === "https://unsplash.com" ||
+    img === "https://unsplash.com" ||
+    img === "://unsplash.com" ||
+    img === "https://wikimedia.org";
+
+  if (img && img.startsWith("http") && !isBrokenRootUrl) {
+    return img;
   }
+
   const params = new URLSearchParams({
     title: article.title,
     sport: article.sport || "football",
@@ -55,6 +63,7 @@ function getArticleCoverUrl(article: Article): string {
   });
   return `/api/og?${params.toString()}`;
 }
+
 
 export async function generateMetadata({
   params,

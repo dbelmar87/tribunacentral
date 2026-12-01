@@ -65,7 +65,7 @@ function isValidFeaturedNews(item: RssItem): boolean {
     return false;
   }
 
-  if (item.description.trim().length < 85) {
+  if (item.title.trim().length < 25) {
     return false;
   }
 
@@ -139,14 +139,20 @@ const RSS_FEEDS = [
   },
 ];
 
-async function generateSafeContent(prompt: string, apiKey: string) {
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function generateSafeContent(prompt: string, rawApiKey: string) {
+  const apiKey = rawApiKey.replace(/^["']|["']$/g, "").trim();
   const genAI = new GoogleGenerativeAI(apiKey);
+
+  // Cada modelo tiene su propia cuota diaria (RPD) separada en el Free Tier
   const modelsToTry = [
-    "gemini-2.5-flash",
-    "gemini-2.5-flash-lite",
-    "gemini-2.0-flash",
+    "gemini-3.8-flash",
+    "gemini-3.6-flash",
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite",
   ];
-  let lastError: unknown;
+  const errorMessages: string[] = [];
 
   for (const modelName of modelsToTry) {
     try {
@@ -157,12 +163,22 @@ async function generateSafeContent(prompt: string, apiKey: string) {
       const result = await model.generateContent(prompt);
       const text = result.response.text();
       if (text) return text;
-    } catch (err) {
-      lastError = err;
+    } catch (err: any) {
+      const msg = err?.message || String(err);
+      errorMessages.push(`${modelName}: ${msg}`);
+
+      // Si es 429 (cuota diaria agotada en este modelo), saltar AL TIRO al siguiente modelo sin esperar
+      if (msg.includes("429")) {
+        continue;
+      }
+      // Si es 503 (pico temporal), esperar 1.5s antes del siguiente
+      await sleep(1500);
     }
   }
-  throw lastError;
+
+  throw new Error(errorMessages.join(" | "));
 }
+
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -200,10 +216,10 @@ export async function GET(request: Request) {
   let createdCount = 0;
   let scannedCount = 0;
   let aiAttempts = 0;
-  const MAX_AI_ATTEMPTS = 2;
+  const MAX_AI_ATTEMPTS = 4;
   const publishedTitles: string[] = [];
   const errors: string[] = [];
-  const MAX_AGE_MS = 8 * 60 * 60 * 1000;
+  const MAX_AGE_MS = 18 * 60 * 60 * 1000;
   const now = Date.now();
 
   for (const feed of rotatedFeeds) {
@@ -259,27 +275,19 @@ export async function GET(request: Request) {
           aiAttempts++;
 
           const prompt = `
-          Eres el editor jefe del portal deportivo chileno "Pasión Deportiva" (100% SIN HUMO, exclusivo de FÚTBOL y TENIS).
-          Evalúa el despacho informativo y recházalo respondiendo ÚNICAMENTE {"reject": true} si cumple CUALQUIERA de estas condiciones:
-          - Trata de farándula, TV, teleseries o vida privada/amorosa.
-          - Es una guía de TV, horarios o "dónde ver el partido".
-          - Es un compilado o resumen genérico (ej. "Todos los goles de la fecha", "Resultados de la jornada", "Así quedó la tabla") donde el contexto disponible NO incluye los marcadores exactos ni los nombres de los equipos/jugadores protagonistas.
-          - El texto base tiene tan poca información que te obligaría a rellenar con frases generales o lugares comunes sin datos duros.
+          Eres el editor jefe del portal deportivo chileno "Pasión Deportiva" (exclusivo de FÚTBOL y TENIS).
+  Evalúa el siguiente titular informativo y recházalo respondiendo ÚNICAMENTE {"reject": true} si cumple CUALQUIERA de estas condiciones:
+  - Trata de farándula, TV, teleseries o vida privada/amorosa.
+  - Es una guía de TV, horarios o "dónde ver el partido".
+  - Es un titular clickbait vacío o pregunta sin respuesta (ej. "¿Qué pasará con...?", "Así quedó la tabla", "Todos los goles").
 
-          Si SÍ tiene datos concretos (nombres propios, resultado exacto, lesión, fichaje o declaración específica), redacta una nota periodística directa y 100% original en español de Chile basándote ÚNICAMENTE en los hechos entregados.
+  Si SÍ informa un hecho deportivo concreto (resultado, gol, lesión, convocatoria, fichaje, declaración o triunfo), redacta una nota breve tipo despacho de última hora en español de Chile basándote ÚNICAMENTE en los datos del titular y el medio, sin inventar detalles que no aparezcan ahí.
 
-          Reglas editoriales estrictas:
-          1. PROHIBIDO el relleno genérico (frases como "alta intensidad ofensiva", "mantuvo a los hinchas al borde del asiento" o "promete mantenerse al rojo vivo"). Cada oración debe aportar un dato concreto del despacho.
-          2. Si el texto habla de un resultado o partido, incluye obligatoriamente los equipos y el marcador que aparecen en el contexto; si no aparecen en el contexto, rechaza la nota con {"reject": true}.
-          3. NO copies frases literales ni inventes datos que no estén en el texto base.
-          4. Si los hechos alcanzan solo para 2 párrafos concretos, escribe 2 párrafos contundentes en lugar de inventar un tercero de relleno.
+  Titular de referencia: ${item.title}
+  Contexto adicional: ${item.description}
+  Medio de origen: ${item.sourceName || "Prensa deportiva"}
 
-          Titular de referencia: ${item.title}
-          Contexto disponible: ${item.description}
-          Medio de origen: ${item.sourceName || "No especificado"}
-          Fecha de publicación: ${item.pubDate}
-
-          Responde ÚNICAMENTE con un objeto JSON válido con esta estructura exacta:
+            Responde ÚNICAMENTE con un objeto JSON válido con esta estructura exacta:
           {
             "reject": false,
             "title": "Titular directo con el hecho o resultado concreto en español de Chile (máximo 85 caracteres)",
@@ -289,8 +297,11 @@ export async function GET(request: Request) {
           }
           Reglas de clasificación:
           - "sport": usa exactamente "football" (fútbol) o "tennis" (tenis).
-          - "section": usa "chilenos" si la noticia menciona a algún futbolista, tenista, club o selección de Chile; de lo contrario usa "superestrellas" o "torneos".
-        `;
+          - "section": usa "chilenos" ÚNICAMENTE si el protagonista principal de la noticia es un deportista, club o selección de Chile (NO uses "chilenos" solo porque el medio de origen sea chileno, como ESPN Chile o RedGol). Si el protagonista es extranjero (ej. Rybakina, Alcaraz, Mbappé, Real Madrid), usa "superestrellas" o "torneos".
+
+    "content": "Nota breve y directa de 1 o 2 párrafos cortos informando el hecho confirmado por ${item.sourceName || "el medio"}, sin adornos ni datos inventados."
+  }
+`;
 
         const aiRaw = await generateSafeContent(prompt, apiKey);
         const cleanedJson = aiRaw
@@ -318,7 +329,20 @@ export async function GET(request: Request) {
 
         const uniqueSlug = `${slugPrefix}-${Date.now().toString().slice(-4)}`;
 
-        const coverImage = await getFreeNewsImage(parsed.title, finalSport);
+        const rawCoverImage = await getFreeNewsImage(parsed.title, finalSport);
+
+        const FALLBACK_IMAGES: Record<"football" | "tennis", string> = {
+          football:
+            "https://unsplash.com",
+          tennis:
+            "https://unsplash.com",
+        };
+
+        const coverImage =
+          rawCoverImage && rawCoverImage.startsWith("http")
+            ? rawCoverImage
+            : FALLBACK_IMAGES[finalSport];
+
 
         const { error: insertError } = await supabaseAdmin
           .from("articles")
