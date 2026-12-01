@@ -198,7 +198,7 @@ export async function GET(request: NextRequest) {
           const res = await fetch(url, {
             cache: "no-store",
             headers: {
-              "User-Agent": "Mozilla/5.0 (compatible; PasionDeportiva/1.0)",
+              "User-Agent": "Mozilla/5.0 (compatible; TribunaCentral/1.0)",
               Accept: "application/json",
             },
           });

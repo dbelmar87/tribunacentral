@@ -45,7 +45,7 @@ export default function FanDigitalCard({
         <div className="mb-6 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <span className="rounded-lg bg-red-600 px-2 py-0.5 text-xs font-black">
-              PD
+              TC
             </span>
             <span className="text-xs font-bold uppercase tracking-widest text-slate-300">
               Carnet Oficial

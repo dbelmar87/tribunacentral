@@ -151,7 +151,7 @@ export default function FanCardForm({
   return (
     <div className="mx-auto max-w-2xl rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
       <div className="mb-6 flex items-center gap-4">
-        <FanAvatar avatarId={avatarId} nickname={nickname || "PD"} size="lg" />
+        <FanAvatar avatarId={avatarId} nickname={nickname || "TC"} size="lg" />
         <div>
           <h2 className="text-2xl font-extrabold text-slate-900">
             {initialData ? "Editar Perfil de Hincha" : "Crea tu Carnet de Hincha"}

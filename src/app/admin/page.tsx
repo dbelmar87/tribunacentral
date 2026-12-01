@@ -307,7 +307,7 @@ export default function AdminPage() {
           className="w-full max-w-sm rounded-2xl border border-slate-800 bg-slate-900 p-6 text-white shadow-xl"
         >
           <h1 className="mb-1 text-xl font-extrabold text-emerald-400">
-            Admin • Pasión Deportiva
+            Admin • Tribuna Central
           </h1>
           <p className="mb-5 text-xs text-slate-400">
             Ingresa tu clave de administrador (CRON_SECRET o ADMIN_PASSWORD)
@@ -346,7 +346,7 @@ export default function AdminPage() {
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <div>
             <h1 className="text-xl font-extrabold text-slate-900">
-              Panel de Control • Pasión Deportiva
+              Panel de Control • Tribuna Central
             </h1>
             <p className="text-xs text-slate-500">
               Publicación manual de noticias y moderación de comunidad

@@ -62,10 +62,10 @@ export async function GET(request: NextRequest) {
                 borderRadius: "12px",
               }}
             >
-              PD
+              TC
             </div>
             <span style={{ color: "white", fontSize: "28px", fontWeight: "bold" }}>
-              Pasión Deportiva
+              Tribuna Central
             </span>
           </div>
         </div>
@@ -97,7 +97,7 @@ export async function GET(request: NextRequest) {
           }}
         >
           <span>● INFORMACIÓN VERIFICADA</span>
-          <span>pasiondeportiva.cl</span>
+          <span>tribunacentral.cl</span>
         </div>
       </div>
     ),

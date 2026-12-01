@@ -116,7 +116,7 @@ const KNOWN_ENTITIES = [
   
       const res = await fetch(apiUrl.toString(), {
         headers: {
-          "User-Agent": "PasionDeportivaBot/1.0 (contacto@pasiondeportiva.cl)",
+          "User-Agent": "TribunaCentralBot/1.0 (contacto@tribunacentral.cl)",
         },
         cache: "no-store",
       });

@@ -84,11 +84,11 @@ function NavbarContent() {
         {/* Logo */}
         <Link href="/" className="flex items-center gap-2.5">
           <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-red-600 text-sm font-black tracking-tighter text-white shadow-sm">
-            PD
+            TC
           </span>
           <div className="flex flex-col">
             <span className="text-base font-black leading-none tracking-tight text-slate-900">
-              Pasión Deportiva
+              Tribuna Central
             </span>
             <span className="text-[10px] font-bold uppercase tracking-widest text-red-600">
               100% Sin Humo

@@ -187,7 +187,7 @@ export default function NotificationBell() {
         <div className="absolute right-0 z-50 mt-2 w-80 sm:w-96 origin-top-right overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
           <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50 px-4 py-3">
             <span className="text-xs font-extrabold uppercase tracking-wider text-slate-800">
-              Alertas Pasión Deportiva
+              Alertas Tribuna Central
             </span>
             <Link
               href="/hincha"

@@ -231,7 +231,7 @@ export async function GET(request: Request) {
       const response = await fetch(feed.url, {
         cache: "no-store",
         headers: {
-          "User-Agent": "Mozilla/5.0 (compatible; PasionDeportivaBot/1.0)",
+          "User-Agent": "Mozilla/5.0 (compatible; TribunaCentralBot/1.0)",
         },
       });
 
@@ -275,7 +275,7 @@ export async function GET(request: Request) {
           aiAttempts++;
 
           const prompt = `
-          Eres el editor jefe del portal deportivo chileno "Pasión Deportiva" (exclusivo de FÚTBOL y TENIS).
+          Eres el editor jefe del portal deportivo chileno "Tribuna Central" (exclusivo de FÚTBOL y TENIS).
   Evalúa el siguiente titular informativo y recházalo respondiendo ÚNICAMENTE {"reject": true} si cumple CUALQUIERA de estas condiciones:
   - Trata de farándula, TV, teleseries o vida privada/amorosa.
   - Es una guía de TV, horarios o "dónde ver el partido".

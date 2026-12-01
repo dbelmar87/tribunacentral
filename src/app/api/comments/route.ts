@@ -110,7 +110,7 @@ async function moderateCommentWithAI(
     return {
       allowed: false,
       reason:
-        "Tu comentario contiene descalificaciones o lenguaje ofensivo. En Pasión Deportiva debatimos con respeto.",
+        "Tu comentario contiene descalificaciones o lenguaje ofensivo. En Tribuna Central debatimos con respeto.",
     };
   }
 
@@ -125,7 +125,7 @@ async function moderateCommentWithAI(
     });
 
     const prompt = `
-      Eres el moderador de "La Tribuna" del portal deportivo chileno Pasión Deportiva.
+      Eres el moderador de "La Tribuna" del portal deportivo chileno Tribuna Central.
       Evalúa el siguiente comentario de un hincha.
       - PERMITE críticas deportivas duras hacia el juego, tácticas, dirigentes o rendimiento (ej: "jugó muy mal", "pésimo planteamiento", "no estuvo a la altura").
       - RECHAZA insultos personales, descalificaciones ofensivas ("es muy estúpido", "inútil", "muerto"), garabatos, xenofobia, racismo o incitación a la violencia.

@@ -66,7 +66,7 @@ export default function FanAuthForm({ onSuccess }: FanAuthFormProps) {
       {/* Beneficios */}
       <div className="flex flex-col justify-center space-y-5 md:col-span-6">
         <span className="w-fit rounded-full bg-red-100 px-3 py-1 text-xs font-bold uppercase text-red-700">
-          Comunidad Pasión Deportiva
+          Comunidad Tribuna Central
         </span>
         <h1 className="text-3xl font-extrabold leading-tight text-slate-900 sm:text-4xl">
           Saca tu Carnet de Hincha y haz escuchar tu voz.

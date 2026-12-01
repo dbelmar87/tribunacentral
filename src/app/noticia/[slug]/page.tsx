@@ -76,7 +76,7 @@ export async function generateMetadata({
   if (!article) {
     return {
       title: "Noticia no encontrada",
-      description: "El artículo solicitado no está disponible en Pasión Deportiva.",
+      description: "El artículo solicitado no está disponible en Tribuna Central.",
     };
   }
 
@@ -94,7 +94,7 @@ export async function generateMetadata({
     openGraph: {
       type: "article",
       locale: "es_CL",
-      siteName: "Pasión Deportiva",
+      siteName: "Tribuna Central",
       url: `/noticia/${article.slug}`,
       title: article.title,
       description: cleanDescription,
@@ -162,8 +162,8 @@ async function ArticleContent({ params }: { params: Promise<{ slug: string }> })
 
         <div className="mt-8 border-t border-slate-100 pt-6">
           <p className="text-xs font-medium text-slate-500">
-            ● Nota redactada y verificada por el equipo editorial de Pasión
-            Deportiva.
+            ● Nota redactada y verificada por el equipo editorial de Tribuna
+            Central.
           </p>
         </div>
       </article>

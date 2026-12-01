@@ -74,7 +74,7 @@ export const FAN_AVATARS: AvatarOption[] = [
 
 export function FanAvatar({
   avatarId,
-  nickname = "PD",
+  nickname = "TC",
   size = "md",
 }: {
   avatarId?: string | null;
