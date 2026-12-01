@@ -114,30 +114,25 @@ function buildGoogleNewsUrl(query: string) {
 
 const RSS_FEEDS = [
   {
-    name: "Legión Chilena y Fútbol Nacional",
-    url: buildGoogleNewsUrl(
-      '("Alexis Sánchez" OR "Ben Brereton" OR "Darío Osorio" OR "Guillermo Maripán" OR "Gabriel Suazo" OR "Erick Pulgar" OR "Paulo Díaz" OR "Marcelino Núñez" OR "Felipe Loyola" OR "Selección Chilena" OR "La Roja" OR "Colo-Colo" OR "Universidad de Chile" OR "Universidad Católica")'
-    ),
+    name: "ESPN Fútbol Chile",
+    url: "https://espn.cl",
     sport: "football" as const,
     defaultSection: "chilenos",
   },
   {
-    name: "Élite Tenis Mundial y Chilenos",
-    url: buildGoogleNewsUrl(
-      '("Alejandro Tabilo" OR "Nicolás Jarry" OR "Cristian Garin" OR "Tomás Barrios" OR "Carlos Alcaraz" OR "Jannik Sinner" OR "Alexander Zverev" OR "Novak Djokovic" OR "Aryna Sabalenka" OR "Elena Rybakina" OR "Iga Swiatek" OR "Coco Gauff")'
-    ),
+    name: "ESPN Tenis",
+    url: "https://espn.cl",
     sport: "tennis" as const,
     defaultSection: "chilenos",
   },
   {
-    name: "Superestrellas y Grandes Torneos",
-    url: buildGoogleNewsUrl(
-      '("Real Madrid" OR "FC Barcelona" OR "Lamine Yamal" OR "Kylian Mbappé" OR "Vinicius" OR "Erling Haaland" OR "Lionel Messi" OR "Cristiano Ronaldo" OR "Champions League" OR "Copa Libertadores")'
-    ),
+    name: "ESPN Deportes General",
+    url: "https://espn.cl",
     sport: "football" as const,
     defaultSection: "superestrellas",
   },
 ];
+
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -230,6 +225,7 @@ export async function GET(request: Request) {
     try {
       const response = await fetch(feed.url, {
         cache: "no-store",
+        signal: AbortSignal.timeout(5000),
         headers: {
           "User-Agent": "Mozilla/5.0 (compatible; TribunaCentralBot/1.0)",
         },
@@ -276,18 +272,18 @@ export async function GET(request: Request) {
 
           const prompt = `
           Eres el editor jefe del portal deportivo chileno "Tribuna Central" (exclusivo de FÚTBOL y TENIS).
-  Evalúa el siguiente titular informativo y recházalo respondiendo ÚNICAMENTE {"reject": true} si cumple CUALQUIERA de estas condiciones:
-  - Trata de farándula, TV, teleseries o vida privada/amorosa.
-  - Es una guía de TV, horarios o "dónde ver el partido".
-  - Es un titular clickbait vacío o pregunta sin respuesta (ej. "¿Qué pasará con...?", "Así quedó la tabla", "Todos los goles").
+          Evalúa el siguiente despacho informativo y recházalo respondiendo ÚNICAMENTE {"reject": true} si cumple CUALQUIERA de estas condiciones:
+          - Trata de farándula, TV, teleseries o vida privada/amorosa.
+          - Es una guía de TV, horarios o "dónde ver el partido".
+          - Es un titular clickbait vacío o pregunta sin respuesta (ej. "¿Qué pasará con...?", "Así quedó la tabla", "Todos los goles").
 
-  Si SÍ informa un hecho deportivo concreto (resultado, gol, lesión, convocatoria, fichaje, declaración o triunfo), redacta una nota breve tipo despacho de última hora en español de Chile basándote ÚNICAMENTE en los datos del titular y el medio, sin inventar detalles que no aparezcan ahí.
+          Si SÍ informa un hecho deportivo concreto (resultado, gol, lesión, convocatoria, fichaje, declaración o triunfo), redacta una nota periodística directa y 100% original en español de Chile basándote ÚNICAMENTE en los hechos entregados, sin inventar detalles.
 
-  Titular de referencia: ${item.title}
-  Contexto adicional: ${item.description}
-  Medio de origen: ${item.sourceName || "Prensa deportiva"}
+          Titular de referencia: ${item.title}
+          Contexto adicional: ${item.description}
+          Medio de origen: ${item.sourceName || "Prensa deportiva"}
 
-            Responde ÚNICAMENTE con un objeto JSON válido con esta estructura exacta:
+          Responde ÚNICAMENTE con un objeto JSON válido con esta estructura exacta:
           {
             "reject": false,
             "title": "Titular directo con el hecho o resultado concreto en español de Chile (máximo 85 caracteres)",
@@ -295,13 +291,11 @@ export async function GET(request: Request) {
             "section": "${feed.defaultSection}",
             "content": "Desarrollo periodístico directo en 2 o 3 párrafos cortos, cargados de datos concretos y sin relleno."
           }
+
           Reglas de clasificación:
           - "sport": usa exactamente "football" (fútbol) o "tennis" (tenis).
           - "section": usa "chilenos" ÚNICAMENTE si el protagonista principal de la noticia es un deportista, club o selección de Chile (NO uses "chilenos" solo porque el medio de origen sea chileno, como ESPN Chile o RedGol). Si el protagonista es extranjero (ej. Rybakina, Alcaraz, Mbappé, Real Madrid), usa "superestrellas" o "torneos".
-
-    "content": "Nota breve y directa de 1 o 2 párrafos cortos informando el hecho confirmado por ${item.sourceName || "el medio"}, sin adornos ni datos inventados."
-  }
-`;
+        `;
 
         const aiRaw = await generateSafeContent(prompt, apiKey);
         const cleanedJson = aiRaw
@@ -314,6 +308,7 @@ export async function GET(request: Request) {
         if (parsed.reject === true || !parsed.title || !parsed.content) {
           continue;
         }
+
 
         const finalSport: "football" | "tennis" =
           parsed.sport === "tennis" ? "tennis" : "football";
