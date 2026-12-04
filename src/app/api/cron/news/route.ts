@@ -114,24 +114,25 @@ function buildGoogleNewsUrl(query: string) {
 
 const RSS_FEEDS = [
   {
-    name: "ESPN Fútbol Chile",
-    url: "https://espn.cl",
+    name: "Fútbol Chileno y Selección",
+    url: buildGoogleNewsUrl('("futbol chileno" OR "la roja" OR "colo colo" OR "universidad de chile" OR "universidad catolica")'),
     sport: "football" as const,
     defaultSection: "chilenos",
   },
   {
-    name: "ESPN Tenis",
-    url: "https://espn.cl",
+    name: "Tenis Chileno y ATP",
+    url: buildGoogleNewsUrl('(tenis AND ("tabilo" OR "jarry" OR "garin" OR "barrios" OR "alcaraz" OR "sinner" OR "djokovic"))'),
     sport: "tennis" as const,
     defaultSection: "chilenos",
   },
   {
-    name: "ESPN Deportes General",
-    url: "https://espn.cl",
+    name: "Fútbol Internacional y Estrellas",
+    url: buildGoogleNewsUrl('("champions league" OR "premier league" OR "real madrid" OR "barcelona" OR "al nassr" OR "inter miami")'),
     sport: "football" as const,
     defaultSection: "superestrellas",
   },
 ];
+
 
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -142,11 +143,11 @@ async function generateSafeContent(prompt: string, rawApiKey: string) {
 
   // Cada modelo tiene su propia cuota diaria (RPD) separada en el Free Tier
   const modelsToTry = [
-    "gemini-3.8-flash",
-    "gemini-3.6-flash",
-    "gemini-3.5-flash-lite",
-    "gemini-3.1-flash-lite",
+    "gemini-2.5-flash",
+    "gemini-2.5-flash-lite",
+    "gemini-2.0-flash",
   ];
+
   const errorMessages: string[] = [];
 
   for (const modelName of modelsToTry) {
@@ -326,7 +327,7 @@ export async function GET(request: Request) {
 
         const rawCoverImage = await getFreeNewsImage(parsed.title, finalSport);
 
-        const FALLBACK_IMAGES: Record<"football" | "tennis", string> = {
+                const FALLBACK_IMAGES: Record<"football" | "tennis", string> = {
           football:
             "https://unsplash.com",
           tennis:
