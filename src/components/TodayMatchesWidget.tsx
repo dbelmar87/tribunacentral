@@ -547,72 +547,76 @@ export default function TodayMatchesWidget({
               const m = item.data;
               return (
                 <div
-                  key={`fb-${m.id}`}
-                  className="w-[195px] shrink-0 px-3 py-2 transition hover:bg-slate-50/90"
-                >
-                  {/* Cabecera: Liga y Estado (solo EN CURSO o FINAL, sin minuto) */}
-                  <div className="mb-1.5 flex items-center justify-between gap-1 text-[10px]">
-                    <span className="truncate font-medium text-slate-400">
-                      {m.league_name}
+                key={`fb-${m.id}`}
+                className="w-[195px] shrink-0 px-3 py-2 transition hover:bg-slate-50/90"
+              >
+                {/* Cabecera: Liga y Estado con minuto en vivo */}
+                <div className="mb-1.5 flex items-center justify-between gap-1 text-[10px]">
+                  <span className="truncate font-medium text-slate-400">
+                    {m.league_name}
+                  </span>
+                  {item.isLive ? (
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded bg-emerald-100 px-1.5 py-0.5 text-[9px] font-bold text-emerald-700">
+                      <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500"></span>
+                      {m.status_short === "HT"
+                        ? "ENTRET."
+                        : m.elapsed
+                        ? `${m.elapsed}'`
+                        : (m as any).status_long && (m as any).status_long !== "En juego"
+                        ? (m as any).status_long
+                        : "EN VIVO"}
                     </span>
-                    {item.isLive ? (
-                      <span className="inline-flex shrink-0 items-center gap-1 rounded bg-emerald-100 px-1.5 py-0.5 text-[9px] font-bold text-emerald-700">
-                        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500"></span>
-                        {m.status_short === "HT"
-                          ? "ENTRET."
-                          : m.elapsed
-                          ? `${m.elapsed}'`
-                          : "EN VIVO"}
+                  ) : item.isFinished ? (
+                    <span className="shrink-0 font-semibold text-slate-400">FINAL</span>
+                  ) : (
+                    <span className="shrink-0 font-semibold text-slate-600">
+                      {formatSantiagoTime(m.match_date)}
+                    </span>
+                  )}
+                </div>
+
+                {/* Filas de equipos: marcador visible EN VIVO y al FINALIZAR */}
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between gap-1.5">
+                    <div className="flex min-w-0 items-center gap-1.5">
+                      <TeamBadge logo={m.home_logo} shortName={m.home_short} alt={m.home_team} />
+                      <span className="truncate text-xs font-semibold text-slate-800">
+                        {m.home_team}
                       </span>
-                    ) : item.isFinished ? (
-                      <span className="shrink-0 font-semibold text-slate-400">FINAL</span>
-                    ) : (
-                      <span className="shrink-0 font-semibold text-slate-600">
-                        {formatSantiagoTime(m.match_date)}
+                    </div>
+                    {(item.isLive || item.isFinished) && (
+                      <span
+                        className={`shrink-0 text-xs font-bold ${
+                          item.isLive ? "text-emerald-600" : "text-slate-800"
+                        }`}
+                      >
+                        {m.home_score ?? 0}
                       </span>
                     )}
                   </div>
 
-                  {/* Filas de equipos: marcador visible EN VIVO y al FINALIZAR */}
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between gap-1.5">
-                      <div className="flex min-w-0 items-center gap-1.5">
-                        <TeamBadge logo={m.home_logo} shortName={m.home_short} alt={m.home_team} />
-                        <span className="truncate text-xs font-semibold text-slate-800">
-                          {m.home_team}
-                        </span>
-                      </div>
-                      {(item.isLive || item.isFinished) && (
-                        <span
-                          className={`shrink-0 text-xs font-bold ${
-                            item.isLive ? "text-emerald-600" : "text-slate-800"
-                          }`}
-                        >
-                          {m.home_score ?? 0}
-                        </span>
-                      )}
+                  <div className="flex items-center justify-between gap-1.5">
+                    <div className="flex min-w-0 items-center gap-1.5">
+                      <TeamBadge logo={m.away_logo} shortName={m.away_short} alt={m.away_team} />
+                      <span className="truncate text-xs font-semibold text-slate-800">
+                        {m.away_team}
+                      </span>
                     </div>
-
-                    <div className="flex items-center justify-between gap-1.5">
-                      <div className="flex min-w-0 items-center gap-1.5">
-                        <TeamBadge logo={m.away_logo} shortName={m.away_short} alt={m.away_team} />
-                        <span className="truncate text-xs font-semibold text-slate-800">
-                          {m.away_team}
-                        </span>
-                      </div>
-                      {(item.isLive || item.isFinished) && (
-                        <span
-                          className={`shrink-0 text-xs font-bold ${
-                            item.isLive ? "text-emerald-600" : "text-slate-800"
-                          }`}
-                        >
-                          {m.away_score ?? 0}
-                        </span>
-                      )}
-                    </div>
+                    {(item.isLive || item.isFinished) && (
+                      <span
+                        className={`shrink-0 text-xs font-bold ${
+                          item.isLive ? "text-emerald-600" : "text-slate-800"
+                        }`}
+                      >
+                        {m.away_score ?? 0}
+                      </span>
+                    )}
                   </div>
-
                 </div>
+
+              </div>
+
+
               );
             }
 
