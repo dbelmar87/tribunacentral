@@ -218,6 +218,7 @@ export async function GET(request: Request) {
   const errors: string[] = [];
   const MAX_AGE_MS = 48 * 60 * 60 * 1000;
   const now = Date.now();
+  const TIME_BUDGET_MS = 22000;
 
   for (const feed of rotatedFeeds) {
     if (createdCount >= 1 || aiAttempts >= MAX_AI_ATTEMPTS) {
