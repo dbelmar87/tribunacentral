@@ -213,7 +213,7 @@ export async function GET(request: Request) {
   let createdCount = 0;
   let scannedCount = 0;
   let aiAttempts = 0;
-  const MAX_AI_ATTEMPTS = 4;
+  const MAX_AI_ATTEMPTS = 2;
   const publishedTitles: string[] = [];
   const errors: string[] = [];
   const MAX_AGE_MS = 48 * 60 * 60 * 1000;
@@ -231,7 +231,7 @@ export async function GET(request: Request) {
     try {
       const response = await fetch(feed.url, {
         cache: "no-store",
-        signal: AbortSignal.timeout(5000),
+        signal: AbortSignal.timeout(3000),
         headers: {
           "User-Agent": "Mozilla/5.0 (compatible; TribunaCentralBot/1.0)",
         },
