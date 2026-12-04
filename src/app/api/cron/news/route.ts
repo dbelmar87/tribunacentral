@@ -115,24 +115,23 @@ function buildGoogleNewsUrl(query: string) {
 const RSS_FEEDS = [
   {
     name: "Fútbol Chileno",
-    url: buildGoogleNewsUrl('futbol chileno OR "la roja" OR "colo colo" OR "universidad de chile" OR "universidad catolica"'),
+    url: buildGoogleNewsUrl("futbol chileno"),
     sport: "football" as const,
     defaultSection: "chilenos",
   },
   {
-    name: "Tenis Chileno y ATP",
-    url: buildGoogleNewsUrl('tenis tabilo OR jarry OR garin OR barrios OR alcaraz OR sinner'),
+    name: "Tenis ATP",
+    url: buildGoogleNewsUrl("tenis ATP"),
     sport: "tennis" as const,
     defaultSection: "chilenos",
   },
   {
     name: "Fútbol Internacional",
-    url: buildGoogleNewsUrl('"champions league" OR "premier league" OR "real madrid" OR "barcelona" OR "al nassr" OR "inter miami"'),
+    url: buildGoogleNewsUrl("champions league"),
     sport: "football" as const,
     defaultSection: "superestrellas",
   },
 ];
-
 
 
 
@@ -223,6 +222,10 @@ export async function GET(request: Request) {
   for (const feed of rotatedFeeds) {
     if (createdCount >= 1 || aiAttempts >= MAX_AI_ATTEMPTS) {
       break;
+    }
+
+    if (feed !== rotatedFeeds[0]) {
+      await sleep(1500);
     }
 
     try {
