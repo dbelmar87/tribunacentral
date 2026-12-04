@@ -168,8 +168,8 @@ export default function HomePage() {
           </Suspense>
 
           <aside className="space-y-6 lg:col-span-4">
-            <AtpRankingWidget />
             <StandingsWidget />
+            <AtpRankingWidget />
             <WeeklyPoll />
           </aside>
         </div>
