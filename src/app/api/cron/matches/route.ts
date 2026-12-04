@@ -280,20 +280,27 @@ export async function GET(request: NextRequest) {
       }
 
       // Detectar qué ligas tuvieron partidos que acaban de finalizar en esta ronda
-      const finishedLeagueSlugs = new Set<string>();
+            // Detectar qué ligas tuvieron partidos que acaban de finalizar en esta ronda
+            const finishedLeagueSlugs = new Set<string>();
 
-      for (const row of rowsToUpsert) {
-        const isNowFinished = ["FT", "AET", "PEN"].includes(row.status_short);
-        if (isNowFinished && previouslyActiveIds.has(row.id)) {
-          const leagueMeta = ESPN_LEAGUES.find((l) => l.id === row.league_id);
-          if (
-            leagueMeta &&
-            TRACKED_LEAGUES.some((t) => t.slug === leagueMeta.slug)
-          ) {
-            finishedLeagueSlugs.add(leagueMeta.slug);
-          }
-        }
-      }
+            // Si es la carga inicial del día (o mode=daily/standings), actualizar TODAS las tablas
+            if (needsDailySync || mode === "standings") {
+              TRACKED_LEAGUES.forEach((t) => finishedLeagueSlugs.add(t.slug));
+            } else {
+              for (const row of rowsToUpsert) {
+                const isNowFinished = ["FT", "AET", "PEN"].includes(row.status_short);
+                if (isNowFinished && previouslyActiveIds.has(row.id)) {
+                  const leagueMeta = ESPN_LEAGUES.find((l) => l.id === row.league_id);
+                  if (
+                    leagueMeta &&
+                    TRACKED_LEAGUES.some((t) => t.slug === leagueMeta.slug)
+                  ) {
+                    finishedLeagueSlugs.add(leagueMeta.slug);
+                  }
+                }
+              }
+            }
+      
 
       // Actualizar únicamente las tablas de las ligas con partidos recién terminados
       for (const slug of finishedLeagueSlugs) {
