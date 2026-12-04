@@ -50,9 +50,8 @@ const BLOCKED_KEYWORDS = [
 
 function isValidFeaturedNews(item: RssItem): boolean {
   const titleNorm = normalizeText(item.title);
-  const fullText = normalizeText(`${item.title} ${item.description}`);
 
-  if (BLOCKED_KEYWORDS.some((word) => fullText.includes(word))) {
+  if (BLOCKED_KEYWORDS.some((word) => titleNorm.includes(word))) {
     return false;
   }
 
@@ -71,6 +70,7 @@ function isValidFeaturedNews(item: RssItem): boolean {
 
   return true;
 }
+
 
 function parseGoogleNewsRss(xml: string): RssItem[] {
   const items: RssItem[] = [];
@@ -104,7 +104,7 @@ function parseGoogleNewsRss(xml: string): RssItem[] {
 function buildGoogleNewsUrl(query: string) {
   const url = new URL("https://news.google.com");
   url.pathname = "/rss/search";
-  const cleanQuery = `${query} -farandula -teleserie -reality -espectaculos -"donde ver" -"a que hora" -pronostico when:1d`;
+  const cleanQuery = `${query} -farandula -teleserie -reality -espectaculos -"donde ver" -"a que hora" -pronostico when:3d`;
   url.searchParams.set("q", cleanQuery);
   url.searchParams.set("hl", "es-419");
   url.searchParams.set("gl", "CL");
@@ -114,24 +114,25 @@ function buildGoogleNewsUrl(query: string) {
 
 const RSS_FEEDS = [
   {
-    name: "Fútbol Chileno y Selección",
-    url: buildGoogleNewsUrl('("futbol chileno" OR "la roja" OR "colo colo" OR "universidad de chile" OR "universidad catolica")'),
+    name: "Fútbol Chileno",
+    url: buildGoogleNewsUrl('futbol chileno OR "la roja" OR "colo colo" OR "universidad de chile" OR "universidad catolica"'),
     sport: "football" as const,
     defaultSection: "chilenos",
   },
   {
     name: "Tenis Chileno y ATP",
-    url: buildGoogleNewsUrl('(tenis AND ("tabilo" OR "jarry" OR "garin" OR "barrios" OR "alcaraz" OR "sinner" OR "djokovic"))'),
+    url: buildGoogleNewsUrl('tenis tabilo OR jarry OR garin OR barrios OR alcaraz OR sinner'),
     sport: "tennis" as const,
     defaultSection: "chilenos",
   },
   {
-    name: "Fútbol Internacional y Estrellas",
-    url: buildGoogleNewsUrl('("champions league" OR "premier league" OR "real madrid" OR "barcelona" OR "al nassr" OR "inter miami")'),
+    name: "Fútbol Internacional",
+    url: buildGoogleNewsUrl('"champions league" OR "premier league" OR "real madrid" OR "barcelona" OR "al nassr" OR "inter miami"'),
     sport: "football" as const,
     defaultSection: "superestrellas",
   },
 ];
+
 
 
 
@@ -181,6 +182,7 @@ export async function GET(request: Request) {
   const secret = searchParams.get("secret")?.trim();
   const authHeader = request.headers.get("authorization")?.trim();
   const cronSecret = process.env.CRON_SECRET?.trim();
+  
 
   if (
     cronSecret &&
@@ -215,7 +217,7 @@ export async function GET(request: Request) {
   const MAX_AI_ATTEMPTS = 4;
   const publishedTitles: string[] = [];
   const errors: string[] = [];
-  const MAX_AGE_MS = 18 * 60 * 60 * 1000;
+  const MAX_AGE_MS = 48 * 60 * 60 * 1000;
   const now = Date.now();
 
   for (const feed of rotatedFeeds) {
