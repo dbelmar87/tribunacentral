@@ -34,7 +34,7 @@ async function getPublishedArticles(): Promise<Article[]> {
     .select("*")
     .eq("status", "published")
     .order("created_at", { ascending: false })
-    .limit(12);
+    .limit(5);
 
   return data || [];
 }
