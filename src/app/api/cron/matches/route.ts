@@ -22,6 +22,13 @@ const ESPN_LEAGUES = [
   { slug: "ita.1", id: 135, name: "Serie A", country: "Italia", isImportant: true, filterBigClubs: true },
   { slug: "ger.1", id: 78, name: "Bundesliga", country: "Alemania", isImportant: true, filterBigClubs: true },
   { slug: "fra.1", id: 61, name: "Ligue 1", country: "Francia", isImportant: true, filterBigClubs: true },
+  // Copas Nacionales (Grandes Ligas Europeas)
+  { slug: "eng.league_cup", id: 48, name: "Carabao Cup", country: "Inglaterra", isImportant: true, filterBigClubs: false },
+  { slug: "eng.fa", id: 45, name: "FA Cup", country: "Inglaterra", isImportant: true, filterBigClubs: true },
+  { slug: "esp.copa_del_rey", id: 143, name: "Copa del Rey", country: "España", isImportant: true, filterBigClubs: true },
+  { slug: "ita.coppa_italia", id: 137, name: "Coppa Italia", country: "Italia", isImportant: true, filterBigClubs: false },
+  { slug: "ger.dfb_pokal", id: 81, name: "DFB-Pokal", country: "Alemania", isImportant: true, filterBigClubs: true },
+  { slug: "fra.coupe_de_france", id: 66, name: "Coupe de France", country: "Francia", isImportant: false, filterBigClubs: true },
 
   // Ligas secundarias: solo clubes destacados (Al-Nassr, Inter Miami) o favoritos de usuarios
   { slug: "ksa.1", id: 307, name: "Saudi Pro League", country: "Arabia Saudita", isImportant: false, filterBigClubs: true },
