@@ -74,7 +74,7 @@ const FEATURED_AND_CHILEAN_CLUBS = [
   "boca", "river", "racing", "independiente", "flamengo", "palmeiras", "chile"
 ];
 
-function getDatesRangeSantiago(): { todayStr: string; espnDateRange: string } {
+function getEspnDatesSantiago(): { todayStr: string; datesToQuery: string[] } {
   const now = new Date();
   const fmt = new Intl.DateTimeFormat("en-CA", {
     timeZone: "America/Santiago",
@@ -84,13 +84,17 @@ function getDatesRangeSantiago(): { todayStr: string; espnDateRange: string } {
   });
 
   const todayStr = fmt.format(now);
-  const yesterdayStr = fmt.format(new Date(now.getTime() - 24 * 60 * 60 * 1000));
   const tomorrowStr = fmt.format(new Date(now.getTime() + 24 * 60 * 60 * 1000));
 
-  // Rango ayer-mañana para evitar que partidos nocturnos o europeos queden fuera por cambio de zona horaria UTC
-  const espnDateRange = `${yesterdayStr.replace(/-/g, "")}-${tomorrowStr.replace(/-/g, "")}`;
-  return { todayStr, espnDateRange };
+  // Consultamos hoy y mañana por separado (YYYYMMDD) para evitar errores de rango en ESPN y cubrir cruce UTC
+  const datesToQuery = [
+    todayStr.replace(/-/g, ""),
+    tomorrowStr.replace(/-/g, ""),
+  ];
+
+  return { todayStr, datesToQuery };
 }
+
 
 function makeShortName(name: string): string {
   const clean = name.replace(/[^a-zA-Z0-9\s]/g, "").trim();
@@ -170,7 +174,7 @@ export async function GET(request: NextRequest) {
   );
 
   const mode = request.nextUrl.searchParams.get("mode");
-  const { todayStr, espnDateRange } = getDatesRangeSantiago();
+  const { todayStr, datesToQuery } = getEspnDatesSantiago();
 
   try {
     const startOfDay = `${todayStr}T00:00:00-03:00`;
@@ -242,18 +246,29 @@ export async function GET(request: NextRequest) {
     await Promise.all(
       leaguesToFetch.map(async (league) => {
         try {
-          const url = `https://${espnHost}/apis/site/v2/sports/soccer/${league.slug}/scoreboard?dates=${espnDateRange}`;
-          const res = await fetch(url, {
-            cache: "no-store",
-            headers: {
-              "User-Agent": "Mozilla/5.0 (compatible; TribunaCentral/1.0)",
-              Accept: "application/json",
-            },
-          });
+          const seenEventIds = new Set<string>();
+          const events: any[] = [];
 
-          if (!res.ok) return;
-          const json = await res.json();
-          const events = json.events || [];
+          for (const dateParam of datesToQuery) {
+            const url = `https://${espnHost}/apis/site/v2/sports/soccer/${league.slug}/scoreboard?dates=${dateParam}`;
+            const res = await fetch(url, {
+              cache: "no-store",
+              headers: {
+                "User-Agent": "Mozilla/5.0 (compatible; TribunaCentral/1.0)",
+                Accept: "application/json",
+              },
+            });
+
+            if (!res.ok) continue;
+            const json = await res.json();
+            for (const ev of json.events || []) {
+              if (ev?.id && !seenEventIds.has(String(ev.id))) {
+                seenEventIds.add(String(ev.id));
+                events.push(ev);
+              }
+            }
+          }
+
           totalFetched += events.length;
 
           for (const ev of events) {
