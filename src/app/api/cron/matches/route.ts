@@ -67,13 +67,22 @@ const FEATURED_AND_CHILEAN_CLUBS = [
   "boca", "river", "racing", "independiente", "flamengo", "palmeiras", "chile"
 ];
 
-function getTodaySantiago(): string {
-  return new Intl.DateTimeFormat("en-CA", {
+function getDatesRangeSantiago(): { todayStr: string; espnDateRange: string } {
+  const now = new Date();
+  const fmt = new Intl.DateTimeFormat("en-CA", {
     timeZone: "America/Santiago",
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
-  }).format(new Date());
+  });
+
+  const todayStr = fmt.format(now);
+  const yesterdayStr = fmt.format(new Date(now.getTime() - 24 * 60 * 60 * 1000));
+  const tomorrowStr = fmt.format(new Date(now.getTime() + 24 * 60 * 60 * 1000));
+
+  // Rango ayer-mañana para evitar que partidos nocturnos o europeos queden fuera por cambio de zona horaria UTC
+  const espnDateRange = `${yesterdayStr.replace(/-/g, "")}-${tomorrowStr.replace(/-/g, "")}`;
+  return { todayStr, espnDateRange };
 }
 
 function makeShortName(name: string): string {
@@ -102,6 +111,39 @@ function mapEspnStatus(state?: string, detail?: string): { short: string; long: 
   return { short: "NS", long: "Programado" };
 }
 
+// Extrae los goles de forma segura sin importar si ESPN los envía como string, número u objeto
+function extractEspnGoals(competitor: any, isPreMatch: boolean): number | null {
+  if (isPreMatch) return null;
+
+  const rawScore = competitor?.score;
+
+  if (typeof rawScore === "number" && !Number.isNaN(rawScore)) {
+    return rawScore;
+  }
+
+  if (typeof rawScore === "string" && rawScore.trim() !== "") {
+    const parsed = parseInt(rawScore, 10);
+    if (!Number.isNaN(parsed)) return parsed;
+  }
+
+  if (rawScore && typeof rawScore === "object") {
+    const objVal = rawScore.value ?? rawScore.displayValue;
+    const parsed = Number(objVal);
+    if (!Number.isNaN(parsed)) return parsed;
+  }
+
+  // Respaldo: sumar linescores (goles por tiempo) si score principal viene vacío
+  if (Array.isArray(competitor?.linescores) && competitor.linescores.length > 0) {
+    const total = competitor.linescores.reduce((acc: number, item: any) => {
+      const val = Number(item?.value ?? item?.displayValue ?? 0);
+      return acc + (Number.isNaN(val) ? 0 : val);
+    }, 0);
+    return total;
+  }
+
+  return 0;
+}
+
 export async function GET(request: NextRequest) {
   const authHeader = request.headers.get("authorization")?.trim();
   const secretParam = request.nextUrl.searchParams.get("secret")?.trim();
@@ -121,7 +163,7 @@ export async function GET(request: NextRequest) {
   );
 
   const mode = request.nextUrl.searchParams.get("mode");
-  const todayStr = getTodaySantiago();
+  const { todayStr, espnDateRange } = getDatesRangeSantiago();
 
   try {
     const startOfDay = `${todayStr}T00:00:00-03:00`;
@@ -142,9 +184,9 @@ export async function GET(request: NextRequest) {
 
     const needsDailySync = mode === "daily" || !todayCount || todayCount === 0;
 
-    // Ventana en vivo: desde 5 min antes del inicio hasta 180 min después
-    const upcomingLimit = new Date(Date.now() + 5 * 60 * 1000).toISOString();
-    const maxElapsedLimit = new Date(Date.now() - 180 * 60 * 1000).toISOString();
+    // Ventana en vivo: desde 15 min antes del inicio hasta 240 min después (cubre alargues y penales)
+    const upcomingLimit = new Date(Date.now() + 15 * 60 * 1000).toISOString();
+    const maxElapsedLimit = new Date(Date.now() - 240 * 60 * 1000).toISOString();
 
     const { data: activeMatches } = await supabase
       .from("matches")
@@ -185,7 +227,6 @@ export async function GET(request: NextRequest) {
       });
     });
 
-    const espnDate = todayStr.replace(/-/g, "");
     const espnHost = ["site", "api", "espn", "com"].join(".");
     const nowIso = new Date().toISOString();
     const rowsToUpsert: any[] = [];
@@ -194,7 +235,7 @@ export async function GET(request: NextRequest) {
     await Promise.all(
       leaguesToFetch.map(async (league) => {
         try {
-          const url = `https://${espnHost}/apis/site/v2/sports/soccer/${league.slug}/scoreboard?dates=${espnDate}`;
+          const url = `https://${espnHost}/apis/site/v2/sports/soccer/${league.slug}/scoreboard?dates=${espnDateRange}`;
           const res = await fetch(url, {
             cache: "no-store",
             headers: {
@@ -235,6 +276,7 @@ export async function GET(request: NextRequest) {
               statusType.state,
               statusType.shortDetail || statusType.detail
             );
+            const isPreMatch = (statusType.state || "").toLowerCase() === "pre";
 
             rowsToUpsert.push({
               id: Number(ev.id),
@@ -248,13 +290,11 @@ export async function GET(request: NextRequest) {
               home_team: homeName,
               home_short: home.team?.abbreviation || makeShortName(homeName),
               home_logo: home.team?.logo || "",
-              home_goals:
-                statusType.state === "pre" ? null : Number(home.score ?? 0),
+              home_goals: extractEspnGoals(home, isPreMatch),
               away_team: awayName,
               away_short: away.team?.abbreviation || makeShortName(awayName),
               away_logo: away.team?.logo || "",
-              away_goals:
-                statusType.state === "pre" ? null : Number(away.score ?? 0),
+              away_goals: extractEspnGoals(away, isPreMatch),
               is_important: league.isImportant,
               updated_at: nowIso,
             });
@@ -280,63 +320,58 @@ export async function GET(request: NextRequest) {
       }
 
       // Detectar qué ligas tuvieron partidos que acaban de finalizar en esta ronda
-            // Detectar qué ligas tuvieron partidos que acaban de finalizar en esta ronda
-            const finishedLeagueSlugs = new Set<string>();
+      const finishedLeagueSlugs = new Set<string>();
 
-            // Si es la carga inicial del día (o mode=daily/standings), actualizar TODAS las tablas
-            if (needsDailySync || mode === "standings") {
-              TRACKED_LEAGUES.forEach((t) => finishedLeagueSlugs.add(t.slug));
-            } else {
-              for (const row of rowsToUpsert) {
-                const isNowFinished = ["FT", "AET", "PEN"].includes(row.status_short);
-                if (isNowFinished && previouslyActiveIds.has(row.id)) {
-                  const leagueMeta = ESPN_LEAGUES.find((l) => l.id === row.league_id);
-                  if (
-                    leagueMeta &&
-                    TRACKED_LEAGUES.some((t) => t.slug === leagueMeta.slug)
-                  ) {
-                    finishedLeagueSlugs.add(leagueMeta.slug);
-                  }
-                }
+      // Si es la carga inicial del día (o mode=daily/standings), actualizar TODAS las tablas
+      if (needsDailySync || mode === "standings") {
+        TRACKED_LEAGUES.forEach((t) => finishedLeagueSlugs.add(t.slug));
+      } else {
+        for (const row of rowsToUpsert) {
+          const isNowFinished = ["FT", "AET", "PEN"].includes(row.status_short);
+          if (isNowFinished && previouslyActiveIds.has(row.id)) {
+            const leagueMeta = ESPN_LEAGUES.find((l) => l.id === row.league_id);
+            if (leagueMeta &&
+              TRACKED_LEAGUES.some((t) => t.slug === leagueMeta.slug)
+              ) {
+              finishedLeagueSlugs.add(leagueMeta.slug);
               }
-            }
-      
-
-      // Actualizar únicamente las tablas de las ligas con partidos recién terminados
-      for (const slug of finishedLeagueSlugs) {
-        try {
-          const leagueInfo = TRACKED_LEAGUES.find((t) => t.slug === slug);
-          const teams = await fetchEspnStandings(slug);
-          if (leagueInfo && teams.length > 0) {
-            await supabase.from("league_standings").upsert(
+              }
+              }
+              }
+              // Actualizar únicamente las tablas de las ligas con partidos recién terminados
+              for (const slug of finishedLeagueSlugs) {
+              try {
+              const leagueInfo = TRACKED_LEAGUES.find((t) => t.slug === slug);
+              const teams = await fetchEspnStandings(slug);
+              if (leagueInfo && teams.length > 0) {
+              await supabase.from("league_standings").upsert(
               {
-                slug: leagueInfo.slug,
-                label: leagueInfo.label,
-                flag: leagueInfo.flag,
-                teams,
-                updated_at: new Date().toISOString(),
+              slug: leagueInfo.slug,
+              label: leagueInfo.label,
+              flag: leagueInfo.flag,
+              teams,
+              updated_at: new Date().toISOString(),
               },
               { onConflict: "slug" }
-            );
-            updatedStandings.push(slug);
-          }
-        } catch {
-          // Silencioso para no afectar la respuesta del cron de partidos
-        }
-      }
-    }
-
-    return NextResponse.json({
-      ok: true,
-      apiCallsUsed: leaguesToFetch.length,
-      totalEventsScanned: totalFetched,
-      matchesUpserted: rowsToUpsert.length,
-      updatedStandings,
-    });
-  } catch (err: any) {
-    return NextResponse.json(
-      { error: err?.message || "Error inesperado en cron de partidos" },
-      { status: 500 }
-    );
-  }
-}
+              );
+              updatedStandings.push(slug);
+              }
+              } catch {
+              // Silencioso para no afectar la respuesta del cron de partidos
+              }
+              }
+              }
+              return NextResponse.json({
+              ok: true,
+              apiCallsUsed: leaguesToFetch.length,
+              totalEventsScanned: totalFetched,
+              matchesUpserted: rowsToUpsert.length,
+              updatedStandings,
+              });
+              } catch (err: any) {
+              return NextResponse.json(
+              { error: err?.message || "Error inesperado en cron de partidos" },
+              { status: 500 }
+              );
+              }
+              }
