@@ -16,10 +16,10 @@ export interface MatchItem {
   elapsed: number | null;
   home_team: string;
   home_short: string;
-  home_score: number | null;
+  home_goals: number | null;
   away_team: string;
   away_short: string;
-  away_score: number | null;
+  away_goals: number | null;
   is_important: boolean;
 }
 
@@ -590,7 +590,7 @@ export default function TodayMatchesWidget({
                           item.isLive ? "text-emerald-600" : "text-slate-800"
                         }`}
                       >
-                        {m.home_score ?? 0}
+                        {m.home_goals ?? 0}
                       </span>
                     )}
                   </div>
@@ -608,7 +608,7 @@ export default function TodayMatchesWidget({
                           item.isLive ? "text-emerald-600" : "text-slate-800"
                         }`}
                       >
-                        {m.away_score ?? 0}
+                        {m.away_goals ?? 0}
                       </span>
                     )}
                   </div>
