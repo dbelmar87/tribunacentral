@@ -167,8 +167,7 @@ async function generateSafeContent(prompt: string, rawApiKey: string) {
       if (msg.includes("429")) {
         continue;
       }
-      // Si es 503 (pico temporal), esperar 1.5s antes del siguiente
-      await sleep(1500);
+  
     }
   }
 
@@ -235,23 +234,34 @@ async function buildEditorialCover(
 
   if (wikiImage) {
     try {
-      // Descargar imagen base para pasarla como referencia a Gemini
-      const imgRes = await fetch(wikiImage.url, { signal: AbortSignal.timeout(4000) });
+      // Descargar imagen base con timeout corto (2.5s) para no gastar tiempo de Vercel
+      const imgRes = await fetch(wikiImage.url, { signal: AbortSignal.timeout(2500) });
       if (imgRes.ok) {
         const arrayBuf = await imgRes.arrayBuffer();
         const base64Data = Buffer.from(arrayBuf).toString("base64");
         const mimeType = imgRes.headers.get("content-type") || "image/jpeg";
 
-        // 2. Generar composición editorial alusiva usando Gemini Free Tier
+        // 2. Generar composición editorial alusiva con límite máximo de 5.5s
         const genAI = new GoogleGenerativeAI(apiKey);
         const imageModel = genAI.getGenerativeModel({ model: "gemini-2.5-flash-image" });
 
         const editPrompt = `Crea una fotografía estilo fotoperiodismo deportivo profesional manteniendo los rasgos faciales de la persona de la imagen de referencia. Escena: ${visualScene}. Sin texto, sin marcas de agua, sin escudos oficiales ni logotipos comerciales, iluminación dramática de prensa deportiva, formato horizontal 16:9.`;
 
-        const result = await imageModel.generateContent([
+        const aiPromise = imageModel.generateContent([
           editPrompt,
           { inlineData: { data: base64Data, mimeType } },
         ]);
+
+        const timeoutPromise = new Promise<null>((resolve) =>
+          setTimeout(() => resolve(null), 5500)
+        );
+
+        const result = (await Promise.race([aiPromise, timeoutPromise])) as any;
+
+        // Si superó los 5.5 segundos, abortar edición IA y usar foto real de Wikimedia
+        if (!result) {
+          return wikiImage.url;
+        }
 
         const parts = result.response?.candidates?.[0]?.content?.parts || [];
         const generatedPart = parts.find((p: any) => p.inlineData?.data);
@@ -285,17 +295,16 @@ async function buildEditorialCover(
     return wikiImage.url;
   }
 
-    // Respaldo Nivel 3: Tu banco libre actual
-    const rawCoverImage = await getFreeNewsImage(title, sport);
-    if (rawCoverImage && rawCoverImage.startsWith("http") && rawCoverImage !== "https://unsplash.com") {
-      return rawCoverImage;
-    }
-  
-    return sport === "tennis"
-      ? "https://unsplash.com"
-      : "https://unsplash.com";
+     // Respaldo Nivel 3: Tu banco libre actual
+  const rawCoverImage = await getFreeNewsImage(title, sport);
+  if (rawCoverImage && rawCoverImage.startsWith("http") && rawCoverImage !== "https://unsplash.com") {
+    return rawCoverImage;
   }
-  
+
+  return sport === "tennis"
+    ? "https://unsplash.com"
+    : "https://unsplash.com";
+}
 
 
 export async function GET(request: Request) {
@@ -335,7 +344,7 @@ export async function GET(request: Request) {
   let createdCount = 0;
   let scannedCount = 0;
   let aiAttempts = 0;
-  const MAX_AI_ATTEMPTS = 2;
+  const MAX_AI_ATTEMPTS = 1;
   const publishedTitles: string[] = [];
   const errors: string[] = [];
   const MAX_AGE_MS = 48 * 60 * 60 * 1000;
@@ -346,11 +355,6 @@ export async function GET(request: Request) {
     if (createdCount >= 1 || aiAttempts >= MAX_AI_ATTEMPTS) {
       break;
     }
-
-    if (feed !== rotatedFeeds[0]) {
-      await sleep(1500);
-    }
-
     try {
       const response = await fetch(feed.url, {
         cache: "no-store",
