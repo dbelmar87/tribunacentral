@@ -46,18 +46,21 @@ const KNOWN_ENTITIES = [
     "Juventus",
     "Paris Saint-Germain",
   ];
+
+  const unsplashImg = (photoId: string) =>
+    `https://unsplash.com{photoId}?auto=format&fit=crop&w=1200&q=80`;
   
   // Fotos deportivas libres de derechos (Unsplash / Wikimedia) como respaldo temático
   const FALLBACK_SPORTS_PHOTOS = {
     tennis: [
-      "https://unsplash.com",
-      "https://unsplash.com",
-      "https://unsplash.com",
+      unsplashImg("1595435934249-5df7ed86e1c0"),
+      unsplashImg("1622279457486-62dcc4a431d6"),
+      unsplashImg("1554068865-24cecd4e34b8"),
     ],
     football: [
-      "https://unsplash.com",
-      "https://unsplash.com",
-      "https://unsplash.com",
+      unsplashImg("1508098682722-e99c43a406b2"),
+      unsplashImg("1579952363873-27f3bade9f55"),
+      unsplashImg("1522778119026-d647f0596c20"),
     ],
   };
   
@@ -102,7 +105,7 @@ const KNOWN_ENTITIES = [
   
   async function searchWikimediaCommonsPhoto(query: string): Promise<string | null> {
     try {
-      const apiUrl = new URL("https://wikimedia.org");
+      const apiUrl = new URL("https://commons.wikimedia.org/w/api.php");
       apiUrl.searchParams.set("action", "query");
       apiUrl.searchParams.set("generator", "search");
       apiUrl.searchParams.set("gsrsearch", `filetype:bitmap ${query}`);
