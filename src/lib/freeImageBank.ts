@@ -48,7 +48,7 @@ const KNOWN_ENTITIES = [
   ];
 
   const unsplashImg = (photoId: string) =>
-    `https://unsplash.com{photoId}?auto=format&fit=crop&w=1200&q=80`;
+    `https://images.unsplash.com/photo-${photoId.replace(/^\/+/, "")}?auto=format&fit=crop&w=1200&q=80`;
   
   // Fotos deportivas libres de derechos (Unsplash / Wikimedia) como respaldo temático
   const FALLBACK_SPORTS_PHOTOS = {
