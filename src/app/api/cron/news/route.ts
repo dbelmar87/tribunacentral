@@ -176,6 +176,128 @@ async function generateSafeContent(prompt: string, rawApiKey: string) {
 }
 
 
+async function fetchWikimediaPlayerImage(playerName: string): Promise<{ url: string; credit: string } | null> {
+  if (!playerName || playerName.trim().length < 4) return null;
+  try {
+    const searchUrl = new URL("https://commons.wikimedia.org/w/api.php");
+    searchUrl.searchParams.set("action", "query");
+    searchUrl.searchParams.set("generator", "search");
+    searchUrl.searchParams.set("gsrsearch", `filetype:bitmap "${playerName.trim()}"`);
+    searchUrl.searchParams.set("gsrnamespace", "6");
+    searchUrl.searchParams.set("gsrlimit", "5");
+    searchUrl.searchParams.set("prop", "imageinfo");
+    searchUrl.searchParams.set("iiprop", "url|extmetadata");
+    searchUrl.searchParams.set("iiurlwidth", "800");
+    searchUrl.searchParams.set("format", "json");
+    searchUrl.searchParams.set("origin", "*");
+
+    const res = await fetch(searchUrl.toString(), {
+      headers: { "User-Agent": "TribunaCentralBot/1.0 (contacto@tribunacentral.cl)" },
+      signal: AbortSignal.timeout(4000),
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    const pages = Object.values(data?.query?.pages || {}) as any[];
+
+    for (const page of pages) {
+      const info = page?.imageinfo?.[0];
+      const thumbUrl = info?.thumburl || info?.url;
+      const license = info?.extmetadata?.LicenseShortName?.value || "";
+      const artist = (info?.extmetadata?.Artist?.value || "Wikimedia Commons")
+        .replace(/<[^>]+>/g, "")
+        .trim();
+
+      // Solo usar licencias libres que permiten uso editorial/derivado
+      if (thumbUrl && /cc|public domain|cc0/i.test(license)) {
+        return {
+          url: thumbUrl,
+          credit: `Foto base: ${artist} (${license})`,
+        };
+      }
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+async function buildEditorialCover(
+  protagonist: string,
+  visualScene: string,
+  title: string,
+  sport: "football" | "tennis",
+  apiKey: string,
+  supabaseAdmin: any,
+  slug: string
+): Promise<string> {
+  // 1. Buscar foto base real y legal en Wikimedia Commons
+  const wikiImage = await fetchWikimediaPlayerImage(protagonist);
+
+  if (wikiImage) {
+    try {
+      // Descargar imagen base para pasarla como referencia a Gemini
+      const imgRes = await fetch(wikiImage.url, { signal: AbortSignal.timeout(4000) });
+      if (imgRes.ok) {
+        const arrayBuf = await imgRes.arrayBuffer();
+        const base64Data = Buffer.from(arrayBuf).toString("base64");
+        const mimeType = imgRes.headers.get("content-type") || "image/jpeg";
+
+        // 2. Generar composición editorial alusiva usando Gemini Free Tier
+        const genAI = new GoogleGenerativeAI(apiKey);
+        const imageModel = genAI.getGenerativeModel({ model: "gemini-2.5-flash-image" });
+
+        const editPrompt = `Crea una fotografía estilo fotoperiodismo deportivo profesional manteniendo los rasgos faciales de la persona de la imagen de referencia. Escena: ${visualScene}. Sin texto, sin marcas de agua, sin escudos oficiales ni logotipos comerciales, iluminación dramática de prensa deportiva, formato horizontal 16:9.`;
+
+        const result = await imageModel.generateContent([
+          editPrompt,
+          { inlineData: { data: base64Data, mimeType } },
+        ]);
+
+        const parts = result.response?.candidates?.[0]?.content?.parts || [];
+        const generatedPart = parts.find((p: any) => p.inlineData?.data);
+
+        if (generatedPart?.inlineData?.data) {
+          const imgBuffer = Buffer.from(generatedPart.inlineData.data, "base64");
+          const filePath = `auto/${slug}.png`;
+
+          const { error: uploadErr } = await supabaseAdmin.storage
+            .from("news-covers")
+            .upload(filePath, imgBuffer, {
+              contentType: "image/png",
+              upsert: true,
+            });
+
+          if (!uploadErr) {
+            const { data: publicData } = supabaseAdmin.storage
+              .from("news-covers")
+              .getPublicUrl(filePath);
+            if (publicData?.publicUrl) {
+              return publicData.publicUrl;
+            }
+          }
+        }
+      }
+    } catch {
+      // Si falla la edición con IA o se agota cuota, cae al respaldo de foto real Wikimedia
+    }
+
+    // Respaldo Nivel 2: Foto real del jugador desde Wikimedia Commons
+    return wikiImage.url;
+  }
+
+    // Respaldo Nivel 3: Tu banco libre actual
+    const rawCoverImage = await getFreeNewsImage(title, sport);
+    if (rawCoverImage && rawCoverImage.startsWith("http") && rawCoverImage !== "https://unsplash.com") {
+      return rawCoverImage;
+    }
+  
+    return sport === "tennis"
+      ? "https://unsplash.com"
+      : "https://unsplash.com";
+  }
+  
+
+
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const secret = searchParams.get("secret")?.trim();
@@ -293,9 +415,11 @@ export async function GET(request: Request) {
           Responde ÚNICAMENTE con un objeto JSON válido con esta estructura exacta:
           {
             "reject": false,
-            "title": "Titular directo con el hecho o resultado concreto en español de Chile (máximo 85 caracteres)",
+            "title": "Titular directo con el hecho o resultado concreto en español de Chile (máximo 150 caracteres)",
             "sport": "${feed.sport}",
             "section": "${feed.defaultSection}",
+            "protagonist": "Nombre y apellido del futbolista o tenista principal (ej. Alexis Sánchez, Alejandro Tabilo) o vacío si es sobre un club/torneo",
+            "visual_scene": "Escena editorial alusiva al contexto y colores del club SIN escudos ni marcas (ej. 'vestido con camiseta deportiva rojiblanca sin logos, rostro serio, fondo desenfocado de estadio nocturno')",
             "content": "Desarrollo periodístico directo en 2 o 3 párrafos cortos, cargados de datos concretos y sin relleno."
           }
 
@@ -331,21 +455,17 @@ export async function GET(request: Request) {
 
         const uniqueSlug = `${slugPrefix}-${Date.now().toString().slice(-4)}`;
 
-        const rawCoverImage = await getFreeNewsImage(parsed.title, finalSport);
+        const coverImage = await buildEditorialCover(
+          parsed.protagonist || "",
+          parsed.visual_scene || "",
+          parsed.title,
+          finalSport,
+          apiKey,
+          supabaseAdmin,
+          uniqueSlug
+        );
 
-                const FALLBACK_IMAGES: Record<"football" | "tennis", string> = {
-          football:
-            "https://unsplash.com",
-          tennis:
-            "https://unsplash.com",
-        };
-
-        const coverImage =
-          rawCoverImage && rawCoverImage.startsWith("http")
-            ? rawCoverImage
-            : FALLBACK_IMAGES[finalSport];
-
-
+      
         const { error: insertError } = await supabaseAdmin
           .from("articles")
           .insert({
