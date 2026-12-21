@@ -143,10 +143,12 @@ async function generateSafeContent(prompt: string, rawApiKey: string) {
 
   // Cada modelo tiene su propia cuota diaria (RPD) separada en el Free Tier
   const modelsToTry = [
+    "gemini-2.5-flash",
+    "gemini-2.5-flash-lite",
     "gemini-3.5-flash-lite",
     "gemini-3.8-flash",
-    "gemini-4-hydrogen",
   ];
+
 
   const errorMessages: string[] = [];
 
