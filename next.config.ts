@@ -46,6 +46,10 @@ const nextConfig: NextConfig = {
         protocol: "https",
         hostname: "://espncdn.com",
       },
+      {
+        protocol: "https",
+        hostname: "tribunacentral.vercel.app",
+      },
     ],
   },
 };

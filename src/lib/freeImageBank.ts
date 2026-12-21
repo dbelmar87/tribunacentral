@@ -66,11 +66,13 @@ function normalizeStr(text: string) {
     .replace(/[\u0300-\u036f]/g, "");
 }
 
-function getLocalMockImage(title: string): string | null {
+const SITE_URL = "tribunacentral.vercel.app";
+
+export function getLocalMockImage(title: string): string | null {
   const norm = normalizeStr(title);
   for (const entry of LOCAL_MOCK_BANK) {
     if (entry.keywords.some((kw) => norm.includes(normalizeStr(kw)))) {
-      return entry.image;
+      return `${SITE_URL}${entry.image}`;
     }
   }
   return null;
