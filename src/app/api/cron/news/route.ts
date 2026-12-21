@@ -141,35 +141,41 @@ async function generateSafeContent(prompt: string, rawApiKey: string) {
   const apiKey = rawApiKey.replace(/^["']|["']$/g, "").trim();
   const genAI = new GoogleGenerativeAI(apiKey);
 
-  // Cada modelo tiene su propia cuota diaria (RPD) separada en el Free Tier
+  // Modelos vigentes (sin 2.5 que ya dan 404)
   const modelsToTry = [
-    "gemini-2.5-flash",
-    "gemini-2.5-flash-lite",
     "gemini-3.5-flash-lite",
+    "gemini-helium",
     "gemini-3.8-flash",
+    "gemini-4-hydrogen",
   ];
-
 
   const errorMessages: string[] = [];
 
   for (const modelName of modelsToTry) {
-    try {
-      const model = genAI.getGenerativeModel({
-        model: modelName,
-        generationConfig: { responseMimeType: "application/json" },
-      });
-      const result = await model.generateContent(prompt);
-      const text = result.response.text();
-      if (text) return text;
-    } catch (err: any) {
-      const msg = err?.message || String(err);
-      errorMessages.push(`${modelName}: ${msg}`);
+    // Hasta 2 intentos rápidos por modelo ante picos temporales 503
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        const model = genAI.getGenerativeModel({
+          model: modelName,
+          generationConfig: { responseMimeType: "application/json" },
+        });
+        const result = await model.generateContent(prompt);
+        const text = result.response.text();
+        if (text) return text;
+      } catch (err: any) {
+        const msg = err?.message || String(err);
+        errorMessages.push(`${modelName} (intento ${attempt}): ${msg}`);
 
-      // Si es 429 (cuota diaria agotada en este modelo), saltar AL TIRO al siguiente modelo sin esperar
-      if (msg.includes("429")) {
-        continue;
+        // Si es 429 (cuota agotada) o 404 (no existe), pasar al siguiente modelo de inmediato
+        if (msg.includes("429") || msg.includes("404")) {
+          break;
+        }
+
+        // Si es 503 (alta demanda temporal), esperar 1.2s y reintentar
+        if (attempt === 1) {
+          await sleep(1200);
+        }
       }
-  
     }
   }
 
