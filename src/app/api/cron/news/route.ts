@@ -101,11 +101,9 @@ function parseGoogleNewsRss(xml: string): RssItem[] {
   return items;
 }
 
-function buildGoogleNewsUrl(query: string) {
-  const url = new URL("https://news.google.com");
-  url.pathname = "/rss/search";
-  const cleanQuery = `${query} -farandula -teleserie -reality -espectaculos -"donde ver" -"a que hora" -pronostico when:3d`;
-  url.searchParams.set("q", cleanQuery);
+function buildGoogleNewsRss(query: string): string {
+  const url = new URL("https://google.com");
+  url.searchParams.set("q", query);
   url.searchParams.set("hl", "es-419");
   url.searchParams.set("gl", "CL");
   url.searchParams.set("ceid", "CL:es-419");
@@ -116,25 +114,32 @@ const RSS_FEEDS = [
   {
     name: "Fútbol Chileno y Legión",
     defaultSection: "chilenos",
-    url: "https://google.com",
+    url: buildGoogleNewsRss(
+      '("Colo Colo" OR "Universidad de Chile" OR "Universidad Catolica" OR "La Roja" OR "Dario Osorio" OR "Alexis Sanchez" OR "Arturo Vidal" OR "Ben Brereton" OR "Marcelino Nunez" OR "Gabriel Suazo") when:1d'
+    ),
   },
   {
     name: "Tenis Chileno ATP y Challenger",
     defaultSection: "chilenos",
-    url: "https://google.com",
+    url: buildGoogleNewsRss(
+      '("Alejandro Tabilo" OR "Nicolas Jarry" OR "Cristian Garin" OR "Tomas Barrios" OR "Matias Soto" OR "Copa Davis") when:2d'
+    ),
   },
   {
     name: "Gigantes Sudamérica y Europa",
     defaultSection: "torneos",
-    url: "https://google.com",
+    url: buildGoogleNewsRss(
+      '("Real Madrid" OR "Barcelona" OR "Manchester City" OR "Liverpool" OR "River Plate" OR "Boca Juniors" OR "Flamengo" OR "Palmeiras") when:1d'
+    ),
   },
   {
     name: "Estrellas Mundiales Fútbol y Tenis",
     defaultSection: "superestrellas",
-    url: "https://google.com",
+    url: buildGoogleNewsRss(
+      '("Lionel Messi" OR "Cristiano Ronaldo" OR "Kylian Mbappe" OR "Lamine Yamal" OR "Erling Haaland" OR "Jannik Sinner" OR "Carlos Alcaraz" OR "Novak Djokovic") when:1d'
+    ),
   },
 ];
-
 
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
