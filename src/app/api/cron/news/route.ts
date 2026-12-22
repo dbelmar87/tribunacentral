@@ -114,22 +114,24 @@ function buildGoogleNewsUrl(query: string) {
 
 const RSS_FEEDS = [
   {
-    name: "Fútbol Chileno",
-    url: buildGoogleNewsUrl("futbol chileno"),
-    sport: "football" as const,
+    name: "Fútbol Chileno y Legión",
     defaultSection: "chilenos",
+    url: "https://google.com",
   },
   {
-    name: "Tenis ATP",
-    url: buildGoogleNewsUrl("tenis ATP"),
-    sport: "tennis" as const,
+    name: "Tenis Chileno ATP y Challenger",
     defaultSection: "chilenos",
+    url: "https://google.com",
   },
   {
-    name: "Fútbol Internacional",
-    url: buildGoogleNewsUrl("champions league"),
-    sport: "football" as const,
+    name: "Gigantes Sudamérica y Europa",
+    defaultSection: "torneos",
+    url: "https://google.com",
+  },
+  {
+    name: "Estrellas Mundiales Fútbol y Tenis",
     defaultSection: "superestrellas",
+    url: "https://google.com",
   },
 ];
 
@@ -352,7 +354,7 @@ export async function GET(request: Request) {
   let createdCount = 0;
   let scannedCount = 0;
   let aiAttempts = 0;
-  const MAX_AI_ATTEMPTS = 1;
+  const MAX_AI_ATTEMPTS = 6;
   const publishedTitles: string[] = [];
   const errors: string[] = [];
   const MAX_AGE_MS = 48 * 60 * 60 * 1000;
@@ -440,6 +442,8 @@ export async function GET(request: Request) {
           - "club_slugs": Array de strings normalizados con los clubes involucrados (ej: ["colo-colo", "river-plate"], ["fc-midtjylland"], ["palmeiras"]). En tenis usa [].
           - "tournament_slug": Slug limpio del torneo (ej: "copa-libertadores", "premier-league", "atp-challenger", "campeonato-nacional").
           - "display_badge": Nombre corto y elegante del protagonista principal para mostrar en la tarjeta de portada (ej: "Darío Osorio", "Colo-Colo", "Matías Soto", "River Plate").
+          - Usa SIEMPRE estos slugs exactos cuando aparezcan: "alexis-sanchez", "arturo-vidal", "dario-osorio", "ben-brereton", "marcelino-nunez", "gabriel-suazo", "erick-pulgar", "paulo-diaz", "carlos-palacios", "felipe-loyola", "alejandro-tabilo", "nicolas-jarry", "cristian-garin", "tomas-barrios", "matias-soto", "colo-colo", "universidad-de-chile", "universidad-catolica", "river-plate", "boca-juniors", "flamengo", "palmeiras", "real-madrid", "fc-barcelona", "manchester-city", "liverpool", "inter-miami", "al-nassr".
+
 
           DATOS DEL DESPACHO:
           Titular: ${item.title}

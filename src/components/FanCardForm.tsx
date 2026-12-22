@@ -26,6 +26,17 @@ interface FanCardFormProps {
 
 const MAX_TEAMS = 5;
 
+
+function toEntitySlug(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)+/g, "");
+}
+
+
 export default function FanCardForm({
   userId,
   initialData,
@@ -117,12 +128,18 @@ export default function FanCardForm({
       return;
     }
 
+    const cleanPlayer = favoritePlayer.trim();
+    const teamSlugs = finalTeams.map(toEntitySlug).filter(Boolean);
+    const playerSlug = cleanPlayer ? toEntitySlug(cleanPlayer) : null;
+
     const payload = {
       id: user.id,
       nickname: nickname.trim(),
       avatar_id: avatarId,
       favorite_teams: finalTeams,
-      favorite_player: favoritePlayer.trim(),
+      favorite_team_slugs: teamSlugs,
+      favorite_player: cleanPlayer,
+      favorite_player_slug: playerSlug,
       notify_news: notifyNews,
       notify_live_scores: notifyLiveScores,
     };

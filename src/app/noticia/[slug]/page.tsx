@@ -15,6 +15,10 @@ interface Article {
   content: string;
   sport: string;
   section: string;
+  display_badge?: string | null;
+  is_chilean?: boolean;
+  player_slugs?: string[];
+  club_slugs?: string[];
   cover_image: string | null;
   created_at: string;
 }
@@ -59,7 +63,7 @@ function getArticleCoverUrl(article: Article): string {
   const params = new URLSearchParams({
     title: article.title,
     sport: article.sport || "football",
-    tag: article.section || "noticias",
+    tag: article.display_badge || article.section || "noticias",
   });
   return `/api/og?${params.toString()}`;
 }
@@ -133,13 +137,18 @@ async function ArticleContent({ params }: { params: Promise<{ slug: string }> })
   return (
     <div className="lg:col-span-8">
       <article className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-        <div className="mb-4 flex items-center gap-2">
+      <div className="mb-4 flex flex-wrap items-center gap-2">
           <span className="rounded-full bg-red-100 px-3 py-1 text-xs font-bold uppercase text-red-700">
             {article.sport === "tennis" ? "Tenis" : "Fútbol"}
           </span>
-          <span className="text-xs font-semibold uppercase text-slate-500">
-            {article.section}
+          <span className="text-xs font-bold uppercase text-slate-700">
+            {article.display_badge || article.section}
           </span>
+          {article.is_chilean && (
+            <span className="rounded-full bg-red-600 px-2.5 py-0.5 text-[10px] font-bold uppercase text-white">
+              Chile
+            </span>
+          )}
         </div>
 
         <h1 className="mb-6 text-2xl font-extrabold leading-tight text-slate-900 sm:text-4xl">
@@ -160,7 +169,20 @@ async function ArticleContent({ params }: { params: Promise<{ slug: string }> })
           ))}
         </div>
 
-        <div className="mt-8 border-t border-slate-100 pt-6">
+        <div className="mt-8 space-y-2 border-t border-slate-100 pt-6">
+          {[...(article.player_slugs || []), ...(article.club_slugs || [])].length > 0 && (
+            <p className="text-xs font-bold text-slate-600">
+              Protagonistas:{" "}
+              {[...(article.player_slugs || []), ...(article.club_slugs || [])]
+                .map((s) =>
+                  s
+                    .split("-")
+                    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+                    .join(" ")
+                )
+                .join(" · ")}
+            </p>
+          )}
           <p className="text-xs font-medium text-slate-500">
             ● Nota redactada y verificada por el equipo editorial de Tribuna
             Central.
