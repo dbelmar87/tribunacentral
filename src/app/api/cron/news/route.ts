@@ -103,12 +103,14 @@ function parseGoogleNewsRss(xml: string): RssItem[] {
 
 function buildGoogleNewsRss(query: string): string {
   const url = new URL("https://news.google.com");
+  url.pathname = "/rss/search";
   url.searchParams.set("q", query);
   url.searchParams.set("hl", "es-419");
   url.searchParams.set("gl", "CL");
   url.searchParams.set("ceid", "CL:es-419");
   return url.toString();
 }
+
 
 const RSS_FEEDS = [
   {
