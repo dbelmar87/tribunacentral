@@ -358,6 +358,22 @@ export async function GET(request: Request) {
     ...RSS_FEEDS.slice(0, offset),
   ];
 
+  // Bloquea protagonistas que ya salieron en las últimas 6 noticias (últimas 6 horas)
+  const { data: recentArticles } = await supabaseAdmin
+    .from("articles")
+    .select("player_slugs, club_slugs")
+    .eq("status", "published")
+    .order("created_at", { ascending: false })
+    .limit(6);
+
+  const recentSlugs = new Set<string>(
+    (recentArticles || []).flatMap((a) => [
+      ...(a.player_slugs || []),
+      ...(a.club_slugs || []),
+    ])
+  );
+
+
   let createdCount = 0;
   let scannedCount = 0;
   let aiAttempts = 0;
@@ -367,6 +383,8 @@ export async function GET(request: Request) {
   const MAX_AGE_MS = 48 * 60 * 60 * 1000;
   const now = Date.now();
   const TIME_BUDGET_MS = 22000;
+
+
 
   for (const feed of rotatedFeeds) {
     if (createdCount >= 1 || aiAttempts >= MAX_AI_ATTEMPTS) {
@@ -407,6 +425,16 @@ export async function GET(request: Request) {
         if (!isValidFeaturedNews(item)) continue;
 
         scannedCount++;
+
+        const normTitle = normalizeText(item.title);
+        const isRepeatedProtagonist = Array.from(recentSlugs).some((slug) => {
+          const parts = slug.split("-");
+          const keyword = parts[parts.length - 1];
+          return keyword && keyword.length >= 4 && normTitle.includes(keyword);
+        });
+
+        if (isRepeatedProtagonist) continue;
+
 
         const { data: existingByUrl } = await supabaseAdmin
           .from("articles")
