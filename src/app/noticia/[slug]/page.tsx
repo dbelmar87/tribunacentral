@@ -50,13 +50,8 @@ async function getArticleBySlug(slug: string): Promise<Article | null> {
 
 function getArticleCoverUrl(article: Article): string {
   const img = (article.cover_image || "").trim();
-  const isBrokenRootUrl =
-    img === "https://unsplash.com" ||
-    img === "https://unsplash.com" ||
-    img === "://unsplash.com" ||
-    img === "https://wikimedia.org";
 
-  if (img && img.startsWith("http") && !isBrokenRootUrl) {
+  if (img && (img.startsWith("/") || img.startsWith("http"))) {
     return img;
   }
 

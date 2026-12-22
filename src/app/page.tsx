@@ -59,12 +59,8 @@ async function getPublishedArticles(): Promise<Article[]> {
 
 function getArticleCoverUrl(article: Article): string {
   const img = (article.cover_image || "").trim();
-  const isBrokenRootUrl =
-    img === "https://unsplash.com" ||
-    img === "://unsplash.com" ||
-    img === "https://wikimedia.org";
 
-  if (img && img.startsWith("http") && !isBrokenRootUrl) {
+  if (img && (img.startsWith("/") || img.startsWith("http"))) {
     return img;
   }
 
@@ -75,6 +71,7 @@ function getArticleCoverUrl(article: Article): string {
   });
   return `/api/og?${params.toString()}`;
 }
+
 
 // Subcomponente asíncrono envuelto en <Suspense>
 async function NewsFeed() {
