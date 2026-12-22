@@ -412,93 +412,137 @@ export async function GET(request: Request) {
           aiAttempts++;
 
           const prompt = `
-          Eres el editor jefe del portal deportivo chileno "Tribuna Central" (exclusivo de FÚTBOL y TENIS).
-          Evalúa el siguiente despacho informativo y recházalo respondiendo ÚNICAMENTE {"reject": true} si cumple CUALQUIERA de estas condiciones:
-          - Trata de farándula, TV, teleseries o vida privada/amorosa.
-          - Es una guía de TV, horarios o "dónde ver el partido".
-          - Es un titular clickbait vacío o pregunta sin respuesta (ej. "¿Qué pasará con...?", "Así quedó la tabla", "Todos los goles").
+          Eres el editor jefe de "Tribuna Central", un portal deportivo chileno 100% sin humo, exclusivo de FÚTBOL y TENIS profesional.
 
-          Si SÍ informa un hecho deportivo concreto (resultado, gol, lesión, convocatoria, fichaje, declaración o triunfo), redacta una nota periodística directa y 100% original en español de Chile basándote ÚNICAMENTE en los hechos entregados, sin inventar detalles.
+          Evalúa el siguiente despacho y responde ÚNICAMENTE con un JSON válido.
+          Si la noticia NO cumple las reglas, responde: {"reject": true}
 
-          Titular de referencia: ${item.title}
-          Contexto adicional: ${item.description}
-          Medio de origen: ${item.sourceName || "Prensa deportiva"}
+          REGLA DE ORO (EXCEPCIÓN CHILENA - PRIORITY 1):
+          1. FÚTBOL CHILENO: Si involucra a futbolistas chilenos en ligas profesionales del mundo, Primera División, Primera B, Copa Chile, La Roja o clubes chilenos en copas internacionales -> APRUEBA siempre ("is_chilean": true, "priority_score": 1, "section": "chilenos").
+          2. TENIS CHILENO (DESDE NIVEL CHALLENGER): Si involucra a tenistas chilenos (ej. Alejandro Tabilo, Nicolás Jarry, Cristian Garin, Tomás Barrios, Matías Soto, etc.) jugando en Copa Davis, circuito ATP (250, 500, Masters 1000, Grand Slams) o ATP Challenger Tour -> APRUEBA siempre ("is_chilean": true, "priority_score": 1, "section": "chilenos").
+            - RECHAZA ({"reject": true}) cualquier torneo de iniciación, juvenil, universitario o circuito ITF / Futures (M15, M25), incluso con chilenos.
 
-          Responde ÚNICAMENTE con un objeto JSON válido con esta estructura exacta:
+          CRITERIOS PARA NOTICIAS SIN CHILENOS INVOLUCRADOS ("is_chilean": false):
+          1. FIGURAS MUNDIALES (priority_score: 2, section: "superestrellas"): Noticias concretas (goles, lesiones, fichajes, declaraciones, títulos) sobre: Messi, Cristiano Ronaldo, Mbappé, Haaland, Vinicius Jr, Lamine Yamal, Bellingham, o tenistas del Top 10 ATP (Sinner, Alcaraz, Djokovic, Zverev, etc.).
+          2. TORNEOS Y CLUBES ÉLITE (priority_score: 3, section: "torneos"): Partidos clave, resultados o instancias decisivas ÚNICAMENTE de:
+            - Copa Libertadores y Copa Sudamericana: Solo si participan equipos chilenos, instancias finales (desde cuartos de final) o gigantes sudamericanos (River Plate, Boca Juniors, Flamengo, Palmeiras, São Paulo, Fluminense, Atlético Mineiro, Botafogo, Peñarol, Nacional).
+            - Ligas Europeas (Premier League, LaLiga, Serie A, Bundesliga) y Champions/Europa League: Solo si participan clubes grandes (Real Madrid, Barcelona, Atlético Madrid, Manchester City, Liverpool, Arsenal, Chelsea, Manchester United, Inter, Milan, Juventus, Napoli, Bayern Múnich, Bayer Leverkusen, Dortmund, PSG) o instancias finales.
+            - Tenis Élite: Grand Slams y Masters 1000 (desde rondas principales / cuartos de final o duelos destacados).
+
+          CONDICIONES DE RECHAZO INMEDIATO ({"reject": true}):
+          - Deportes distintos a fútbol o tenis.
+          - Partidos de ligas europeas o copas sudamericanas entre equipos menores/media tabla donde NO haya chilenos ni clubes grandes de la lista.
+          - Tenis femenino (WTA, salvo participación directa de una chilena en torneos profesionales), torneos ITF/Futures o Challengers sin chilenos.
+          - Rumores sin confirmar, farándula, vida privada, guías de TV ("dónde ver") o notas de relleno sin resultados/datos concretos.
+
+          REGLAS DE NORMALIZACIÓN DE SLUGS (CRÍTICO PARA PERFIL DE HINCHAS):
+          - "player_slugs": Array de strings en minúsculas, sin tildes ni caracteres especiales, separados por guiones, con los jugadores protagonistas (ej: ["dario-osorio"], ["matias-soto"], ["lionel-messi"]). Si no hay jugador puntual protagonista, usa [].
+          - "club_slugs": Array de strings normalizados con los clubes involucrados (ej: ["colo-colo", "river-plate"], ["fc-midtjylland"], ["palmeiras"]). En tenis usa [].
+          - "tournament_slug": Slug limpio del torneo (ej: "copa-libertadores", "premier-league", "atp-challenger", "campeonato-nacional").
+          - "display_badge": Nombre corto y elegante del protagonista principal para mostrar en la tarjeta de portada (ej: "Darío Osorio", "Colo-Colo", "Matías Soto", "River Plate").
+
+          DATOS DEL DESPACHO:
+          Titular: ${item.title}
+          Contexto: ${item.description}
+          Fuente: ${feed.name}
+
+          Si APRUEBAS la nota, redacta un artículo original en español de Chile (directo, informativo, sin frases cliché) y responde con esta estructura exacta:
           {
             "reject": false,
-            "title": "Titular directo con el hecho o resultado concreto en español de Chile (máximo 150 caracteres)",
-            "sport": "${feed.sport}",
-            "section": "${feed.defaultSection}",
-            "protagonist": "Nombre y apellido del futbolista o tenista principal (ej. Alexis Sánchez, Alejandro Tabilo) o vacío si es sobre un club/torneo",
-            "visual_scene": "Escena editorial alusiva al contexto y colores del club SIN escudos ni marcas (ej. 'vestido con camiseta deportiva rojiblanca sin logos, rostro serio, fondo desenfocado de estadio nocturno')",
-            "content": "Desarrollo periodístico directo en 2 o 3 párrafos cortos, cargados de datos concretos y sin relleno."
+            "title": "Titular informativo y directo (máx. 85 caracteres)",
+            "content": "Desarrollo en 2 o 3 párrafos cortos con datos duros.",
+            "sport": "football" | "tennis",
+            "section": "chilenos" | "superestrellas" | "torneos",
+            "is_chilean": true | false,
+            "priority_score": 1 | 2 | 3,
+            "player_slugs": ["slug-jugador"],
+            "club_slugs": ["slug-club"],
+            "tournament_slug": "slug-torneo",
+            "display_badge": "Etiqueta visible",
+            "protagonist": "Nombre completo del jugador o club principal para buscar/generar portada",
+            "visual_scene": "Descripción breve en inglés de la escena deportiva para portada (ej: 'soccer player celebrating goal in stadium')"
+          }
+          `;
+
+          const aiRaw = await generateSafeContent(prompt, apiKey);
+          const cleanedJson = aiRaw
+            .replace(/^```json\s*/i, "")
+            .replace(/```\s*$/i, "")
+            .trim();
+
+          const parsed = JSON.parse(cleanedJson);
+
+          if (parsed.reject === true || !parsed.title || !parsed.content) {
+            continue;
           }
 
-          Reglas de clasificación:
-          - "sport": usa exactamente "football" (fútbol) o "tennis" (tenis).
-          - "section": usa "chilenos" ÚNICAMENTE si el protagonista principal de la noticia es un deportista, club o selección de Chile (NO uses "chilenos" solo porque el medio de origen sea chileno, como ESPN Chile o RedGol). Si el protagonista es extranjero (ej. Rybakina, Alcaraz, Mbappé, Real Madrid), usa "superestrellas" o "torneos".
-        `;
+          const cleanSlugItem = (val: string) =>
+            normalizeText(val)
+              .replace(/[^a-z0-9]+/g, "-")
+              .replace(/(^-|-$)+/g, "");
 
-        const aiRaw = await generateSafeContent(prompt, apiKey);
-        const cleanedJson = aiRaw
-          .replace(/^```json\s*/i, "")
-          .replace(/```\s*$/i, "")
-          .trim();
+          const finalSport: "football" | "tennis" =
+            parsed.sport === "tennis" ? "tennis" : "football";
+          const allowedSections = ["chilenos", "superestrellas", "torneos"];
+          const finalSection = allowedSections.includes(parsed.section)
+            ? parsed.section
+            : feed.defaultSection;
 
-        const parsed = JSON.parse(cleanedJson);
+          const playerSlugs = Array.isArray(parsed.player_slugs)
+            ? parsed.player_slugs.map(cleanSlugItem).filter(Boolean)
+            : [];
 
-        if (parsed.reject === true || !parsed.title || !parsed.content) {
-          continue;
-        }
+          const clubSlugs = Array.isArray(parsed.club_slugs)
+            ? parsed.club_slugs.map(cleanSlugItem).filter(Boolean)
+            : [];
 
+          const tournamentSlug = parsed.tournament_slug
+            ? cleanSlugItem(parsed.tournament_slug)
+            : null;
 
-        const finalSport: "football" | "tennis" =
-          parsed.sport === "tennis" ? "tennis" : "football";
-        const allowedSections = ["chilenos", "superestrellas", "torneos"];
-        const finalSection = allowedSections.includes(parsed.section)
-          ? parsed.section
-          : feed.defaultSection;
+          const slugPrefix = cleanSlugItem(parsed.title).slice(0, 60);
+          const uniqueSlug = `${slugPrefix}-${Date.now().toString().slice(-4)}`;
 
-        const slugPrefix = normalizeText(parsed.title)
-          .replace(/[^a-z0-9]+/g, "-")
-          .replace(/(^-|-$)+/g, "")
-          .slice(0, 60);
+          const coverImage = await buildEditorialCover(
+            parsed.protagonist || parsed.display_badge || "",
+            parsed.visual_scene || "",
+            parsed.title,
+            finalSport,
+            apiKey,
+            supabaseAdmin,
+            uniqueSlug
+          );
 
-        const uniqueSlug = `${slugPrefix}-${Date.now().toString().slice(-4)}`;
+          const { error: insertError } = await supabaseAdmin
+            .from("articles")
+            .insert({
+              title: parsed.title.trim(),
+              slug: uniqueSlug,
+              content: parsed.content.trim(),
+              sport: finalSport,
+              section: finalSection,
+              is_chilean: Boolean(parsed.is_chilean),
+              priority_score: Number(parsed.priority_score) || 3,
+              player_slugs: playerSlugs,
+              club_slugs: clubSlugs,
+              tournament_slug: tournamentSlug,
+              display_badge:
+                parsed.display_badge?.trim() ||
+                (finalSport === "tennis" ? "Tenis" : "Fútbol"),
+              source_url: item.link,
+              cover_image: coverImage,
+              status: "published",
+              featured: Boolean(parsed.is_chilean) || parsed.priority_score === 1,
+            });
 
-        const coverImage = await buildEditorialCover(
-          parsed.protagonist || "",
-          parsed.visual_scene || "",
-          parsed.title,
-          finalSport,
-          apiKey,
-          supabaseAdmin,
-          uniqueSlug
-        );
+          if (insertError) {
+            errors.push(`Error insertando en Supabase: ${insertError.message}`);
+            continue;
+          }
 
-      
-        const { error: insertError } = await supabaseAdmin
-          .from("articles")
-          .insert({
-            title: parsed.title.trim(),
-            slug: uniqueSlug,
-            content: parsed.content.trim(),
-            sport: finalSport,
-            section: finalSection,
-            source_url: item.link,
-            cover_image: coverImage,
-            status: "published",
-            featured: true,
-          });
+          createdCount++;
+          publishedTitles.push(parsed.title.trim());
 
-        if (insertError) {
-          errors.push(`Error insertando en Supabase: ${insertError.message}`);
-          continue;
-        }
-
-        createdCount++;
-        publishedTitles.push(parsed.title.trim());
       } catch (itemErr: any) {
         errors.push(
           `Error procesando "${item.title.slice(0, 40)}...": ${itemErr?.message || "Error IA"}`
