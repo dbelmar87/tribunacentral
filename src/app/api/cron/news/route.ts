@@ -419,7 +419,7 @@ export async function GET(request: Request) {
           return !Number.isNaN(pubTime) && now - pubTime <= MAX_AGE_MS;
         });
 
-      for (const item of recentItems.slice(0, 10)) {
+      for (const item of recentItems.slice(0, 15)) {
         if (createdCount >= 1 || aiAttempts >= MAX_AI_ATTEMPTS) break;
 
         if (!isValidFeaturedNews(item)) continue;
@@ -434,7 +434,6 @@ export async function GET(request: Request) {
         });
 
         if (isRepeatedProtagonist) continue;
-
 
         const { data: existingByUrl } = await supabaseAdmin
           .from("articles")
