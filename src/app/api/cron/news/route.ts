@@ -102,7 +102,7 @@ function parseGoogleNewsRss(xml: string): RssItem[] {
 }
 
 function buildGoogleNewsRss(query: string): string {
-  const url = new URL("https://google.com");
+  const url = new URL("https://news.google.com");
   url.searchParams.set("q", query);
   url.searchParams.set("hl", "es-419");
   url.searchParams.set("gl", "CL");
