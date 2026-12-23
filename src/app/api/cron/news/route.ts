@@ -319,7 +319,7 @@ async function buildEditorialCover(
   }
 
      // Respaldo Nivel 3: Tu banco de imágenes mock locales (rutas que empiezan con "/") o URLs válidas
-  const rawCoverImage = await getFreeNewsImage(`${protagonist} ${title}`, sport);
+     const rawCoverImage = await getFreeNewsImage(title, sport, protagonist);
 
   if (rawCoverImage) {
     const cleanImg = rawCoverImage.trim();

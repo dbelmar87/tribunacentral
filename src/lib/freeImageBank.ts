@@ -231,22 +231,28 @@ async function searchWikimediaCommonsPhoto(
   sport: "football" | "tennis"
 ): Promise<string | null> {
   try {
+    // Elimina tildes y comillas para que Wikimedia encuentre archivos con guiones bajos o sin acentos
+    const cleanQuery = normalizeStr(query).replace(/["']/g, "").trim();
+    if (!cleanQuery || cleanQuery.length < 3) return null;
+
     const sportContext = sport === "tennis" ? "tennis" : "football";
-    const apiUrl = new URL("https://commons.wikimedia.org/w/api.php");
+    const apiUrl = new URL("https://commons.wikimedia.org");
+    apiUrl.pathname = "/w/api.php";
     apiUrl.searchParams.set("action", "query");
     apiUrl.searchParams.set("generator", "search");
-    apiUrl.searchParams.set("gsrsearch", `filetype:bitmap "${query}" ${sportContext}`);
+    apiUrl.searchParams.set("gsrsearch", `filetype:bitmap ${cleanQuery} ${sportContext}`);
     apiUrl.searchParams.set("gsrnamespace", "6");
-    apiUrl.searchParams.set("gsrlimit", "5");
+    apiUrl.searchParams.set("gsrlimit", "8");
     apiUrl.searchParams.set("prop", "imageinfo");
-    apiUrl.searchParams.set("iiprop", "url|size|extmetadata");
-    apiUrl.searchParams.set("iiurlwidth", "1000");
+    apiUrl.searchParams.set("iiprop", "url|size");
+    apiUrl.searchParams.set("iiurlwidth", "1200");
     apiUrl.searchParams.set("format", "json");
     apiUrl.searchParams.set("origin", "*");
 
     const res = await fetch(apiUrl.toString(), {
       headers: {
-        "User-Agent": "TribunaCentralBot/1.0 (contacto@tribunacentral.cl)",
+        "User-Agent": "TribunaCentral/1.0 (https://vercel.app; contacto@tribunacentral.cl)",
+        Accept: "application/json",
       },
       cache: "no-store",
     });
@@ -256,7 +262,6 @@ async function searchWikimediaCommonsPhoto(
     const pages = data?.query?.pages;
     if (!pages) return null;
 
-    // Filtrar imágenes reales (evitar estaciones de metro, edificios, logos SVG, mapas o gráficos)
     for (const page of Object.values(pages) as any[]) {
       const titleLower = (page.title || "").toLowerCase();
       if (
@@ -270,15 +275,15 @@ async function searchWikimediaCommonsPhoto(
         titleLower.includes("logo") ||
         titleLower.includes("flag") ||
         titleLower.includes("map") ||
-        titleLower.endsWith(".svg") ||
-        titleLower.endsWith(".png")
+        titleLower.includes("kit") ||
+        titleLower.endsWith(".svg")
       ) {
         continue;
       }
 
       const info = page.imageinfo?.[0];
       const imageUrl = info?.thumburl || info?.url;
-      if (imageUrl && info?.width >= 500) {
+      if (imageUrl && info?.width >= 400) {
         return imageUrl;
       }
     }
@@ -291,27 +296,25 @@ async function searchWikimediaCommonsPhoto(
 
 export async function getFreeNewsImage(
   title: string,
-  sport: "football" | "tennis"
-): Promise<string> {
-  // 1. Prioridad: Tu banco local curado en /public/images/news/ (cero riesgo legal y 100% alusivo)
-  const localMock = getLocalMockImage(title);
+  sport: "football" | "tennis",
+  protagonist?: string
+): Promise<string | null> {
+  // 1. Prioridad máxima: Tu banco local curado en /public/images/news/
+  const localMock = getLocalMockImage(`${protagonist || ""} ${title}`);
   if (localMock) {
     return localMock;
   }
 
-  // 2. Segunda opción: Buscar deportista en Wikimedia Commons con contexto deportivo
-  const entity = detectEntityFromTitle(title);
+  // 2. Segunda opción: Buscar primero el protagonista detectado por IA, o por el titular
+  const entity =
+    (protagonist && protagonist.trim().length >= 3 ? protagonist.trim() : null) ||
+    detectEntityFromTitle(title);
+
   if (entity) {
     const wikiPhoto = await searchWikimediaCommonsPhoto(entity, sport);
     if (wikiPhoto) return wikiPhoto;
   }
 
-  // 3. Respaldo final: Foto deportiva libre aleatoria de Unsplash
-  const pool =
-    sport === "tennis"
-      ? FALLBACK_SPORTS_PHOTOS.tennis
-      : FALLBACK_SPORTS_PHOTOS.football;
-
-  const randomIndex = Math.floor(Math.random() * pool.length);
-  return pool[randomIndex];
+  // 3. Si no hay foto en Commons, devuelve null para que el sistema genere la portada OG dinámica (/api/og)
+  return null;
 }
