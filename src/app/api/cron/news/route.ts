@@ -312,16 +312,35 @@ async function buildEditorialCover(
     return wikiImage.url;
   }
 
-     // Respaldo Nivel 3: Tu banco libre actual
-  const rawCoverImage = await getFreeNewsImage(title, sport);
-  if (rawCoverImage && rawCoverImage.startsWith("http") && rawCoverImage !== "https://unsplash.com") {
-    return rawCoverImage;
+     // Respaldo Nivel 3: Tu banco de imágenes mock locales (rutas que empiezan con "/") o URLs válidas
+  const rawCoverImage = await getFreeNewsImage(`${protagonist} ${title}`, sport);
+
+  if (rawCoverImage) {
+    const cleanImg = rawCoverImage.trim();
+    if (cleanImg.startsWith("/")) {
+      return cleanImg;
+    }
+    if (cleanImg.startsWith("http")) {
+      try {
+        const parsedUrl = new URL(cleanImg);
+        if (parsedUrl.pathname.length > 1) {
+          return cleanImg;
+        }
+      } catch {
+        // Ignora URL inválida
+      }
+    }
   }
 
-  return sport === "tennis"
-    ? "https://unsplash.com"
-    : "https://unsplash.com";
+  // Respaldo Nivel 4: Generador dinámico OG (nunca devuelve URL rota)
+  const ogParams = new URLSearchParams({
+    title,
+    sport,
+    tag: protagonist || (sport === "tennis" ? "Tenis" : "Fútbol"),
+  });
+  return `/api/og?${ogParams.toString()}`;
 }
+
 
 
 export async function GET(request: Request) {
