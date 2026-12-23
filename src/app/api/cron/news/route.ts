@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { createClient } from "@supabase/supabase-js";
-import { getFreeNewsImage } from "@/lib/freeImageBank";
+import { getFreeNewsImage, getLocalMockImage } from "@/lib/freeImageBank";
 
 export const maxDuration = 60;
 
@@ -246,7 +246,13 @@ async function buildEditorialCover(
   supabaseAdmin: any,
   slug: string
 ): Promise<string> {
-  // 1. Buscar foto base real y legal en Wikimedia Commons
+  // 1. Prioridad máxima: Tu banco local en /public/images/news/
+  const localMock = getLocalMockImage(`${protagonist} ${title}`);
+  if (localMock) {
+    return localMock;
+  }
+  
+  // 2. Buscar foto base real y legal en Wikimedia Commons
   const wikiImage = await fetchWikimediaPlayerImage(protagonist);
 
   if (wikiImage) {

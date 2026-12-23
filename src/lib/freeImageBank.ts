@@ -47,17 +47,115 @@ const KNOWN_ENTITIES = [
   "Paris Saint-Germain",
 ];
 
-// Banco propio local en /public/images/news/ (evita ambigüedades como estaciones de metro)
+// Banco propio local en /public/images/news/ (rutas relativas limpias que empiezan con "/")
 const LOCAL_MOCK_BANK: { keywords: string[]; image: string }[] = [
-  { keywords: ["colo-colo", "colo colo", "cacique"], image: "/images/news/colo-colo.jpg" },
-  { keywords: ["universidad de chile", "u de chile", "romantico viajero"], image: "/images/news/u-chile.jpg" },
-  { keywords: ["universidad catolica", "u catolica", "cruzados"], image: "/images/news/u-catolica.jpg" },
-  { keywords: ["la roja", "seleccion chilena"], image: "/images/news/seleccion-chile.jpg" },
-  { keywords: ["inter miami", "messi"], image: "/images/news/inter-miami.jpg" },
-  { keywords: ["al nassr", "al-nassr", "cristiano ronaldo"], image: "/images/news/al-nassr.jpg" },
+  // ==========================================
+  // 🇨🇱 1. FUTBOLISTAS CHILENOS MÁS IMPORTANTES
+  // ==========================================
+  { keywords: ["alexis sanchez", "alexis"], image: "/images/news/alexis-sanchez.jpg" },
+  { keywords: ["arturo vidal", "vidal"], image: "/images/news/arturo-vidal.jpg" },
+  { keywords: ["dario osorio", "osorio"], image: "/images/news/dario-osorio.jpg" },
+  { keywords: ["ben brereton", "brereton"], image: "/images/news/ben-brereton.jpg" },
+  { keywords: ["marcelino nunez", "marcelino"], image: "/images/news/marcelino-nunez.jpg" },
+  { keywords: ["gabriel suazo", "suazo"], image: "/images/news/gabriel-suazo.jpg" },
+  { keywords: ["guillermo maripan", "maripan"], image: "/images/news/guillermo-maripan.jpg" },
+  { keywords: ["erick pulgar", "pulgar"], image: "/images/news/erick-pulgar.jpg" },
+  { keywords: ["paulo diaz"], image: "/images/news/paulo-diaz.jpg" },
+  { keywords: ["carlos palacios"], image: "/images/news/carlos-palacios.jpg" },
+  { keywords: ["lucas cepeda"], image: "/images/news/lucas-cepeda.jpg" },
+  { keywords: ["charles aranguiz", "aranguiz"], image: "/images/news/charles-aranguiz.jpg" },
+  { keywords: ["eduardo vargas", "turboman"], image: "/images/news/eduardo-vargas.jpg" },
+  { keywords: ["felipe loyola", "loyola"], image: "/images/news/felipe-loyola.jpg" },
+  { keywords: ["luciano cabral", "cabral"], image: "/images/news/luciano-cabral.jpg" },
+  { keywords: ["vicente pizarro"], image: "/images/news/vicente-pizarro.jpg" },
+  { keywords: ["alexander aravena", "monito aravena"], image: "/images/news/alexander-aravena.jpg" },
+  { keywords: ["brayan cortes"], image: "/images/news/brayan-cortes.jpg" },
+  { keywords: ["fernando zampedri", "zampedri"], image: "/images/news/fernando-zampedri.jpg" },
+
+  // ==========================================
+  // 🇨🇱 2. CLUBES CHILENOS Y SELECCIÓN
+  // ==========================================
+  { keywords: ["la roja", "seleccion chilena", "seleccion de futbol de chile"], image: "/images/news/seleccion-chile.jpg" },
+  { keywords: ["colo-colo", "colo colo", "cacique", "albos"], image: "/images/news/colo-colo.jpg" },
+  { keywords: ["universidad de chile", "u de chile", "u. de chile", "romantico viajero", "azules"], image: "/images/news/u-chile.jpg" },
+  { keywords: ["universidad catolica", "u catolica", "u. catolica", "cruzados"], image: "/images/news/u-catolica.jpg" },
+  { keywords: ["palestino"], image: "/images/news/palestino.jpg" },
+  { keywords: ["coquimbo unido", "coquimbo"], image: "/images/news/coquimbo-unido.jpg" },
+  { keywords: ["huachipato"], image: "/images/news/huachipato.jpg" },
+  { keywords: ["union espanola"], image: "/images/news/union-espanola.jpg" },
+  { keywords: ["everton"], image: "/images/news/everton.jpg" },
+  { keywords: ["cobreloa"], image: "/images/news/cobreloa.jpg" },
+  { keywords: ["nublense"], image: "/images/news/nublense.jpg" },
+
+  // ==========================================
+  // 🇨🇱 3. TOP 10 TENISTAS CHILENOS (ATP / CHALLENGER)
+  // ==========================================
+  { keywords: ["alejandro tabilo", "tabilo"], image: "/images/news/alejandro-tabilo.jpg" },
+  { keywords: ["nicolas jarry", "jarry"], image: "/images/news/nicolas-jarry.jpg" },
+  { keywords: ["cristian garin", "garin"], image: "/images/news/cristian-garin.jpg" },
+  { keywords: ["tomas barrios", "barrios"], image: "/images/news/tomas-barrios.jpg" },
+  { keywords: ["matias soto"], image: "/images/news/matias-soto.jpg" },
+  { keywords: ["gonzalo lama"], image: "/images/news/tenis-chile.jpg" },
+  { keywords: ["diego fernandez"], image: "/images/news/tenis-chile.jpg" },
+  { keywords: ["ignacio becerra"], image: "/images/news/tenis-chile.jpg" },
+  { keywords: ["daniel nunez"], image: "/images/news/tenis-chile.jpg" },
+  { keywords: ["copa davis"], image: "/images/news/tenis-chile.jpg" },
+
+  // ==========================================
+  // 🌍 4. ESTRELLAS MUNDIALES (FÚTBOL Y TENIS)
+  // ==========================================
+  { keywords: ["lionel messi", "messi"], image: "/images/news/messi.jpg" },
+  { keywords: ["cristiano ronaldo", "cristiano", "cr7"], image: "/images/news/cristiano.jpg" },
+  { keywords: ["kylian mbappe", "mbappe"], image: "/images/news/mbappe.jpg" },
+  { keywords: ["vinicius junior", "vinicius jr", "vinicius"], image: "/images/news/vinicius.jpg" },
+  { keywords: ["erling haaland", "haaland"], image: "/images/news/haaland.jpg" },
+  { keywords: ["lamine yamal", "yamal"], image: "/images/news/lamine.jpg" },
+  { keywords: ["jude bellingham", "bellingham"], image: "/images/news/bellingham.jpg" },
+  { keywords: ["jannik sinner", "sinner"], image: "/images/news/sinner.jpg" },
+  { keywords: ["carlos alcaraz", "alcaraz"], image: "/images/news/alcaraz.jpg" },
+  { keywords: ["novak djokovic", "djokovic"], image: "/images/news/djokovic.jpg" },
+  { keywords: ["alexander zverev", "zverev"], image: "/images/news/zverev.jpg" },
+  { keywords: ["daniil medvedev", "medvedev"], image: "/images/news/medvedev.jpg" },
+
+  // ==========================================
+  // 🌍 5. CLUBES GIGANTES DE SUDAMÉRICA Y EUROPA
+  // ==========================================
+  { keywords: ["river plate"], image: "/images/news/river-plate.jpg" },
+  { keywords: ["boca juniors"], image: "/images/news/boca-juniors.jpg" },
+  { keywords: ["flamengo"], image: "/images/news/flamengo.jpg" },
+  { keywords: ["palmeiras"], image: "/images/news/palmeiras.jpg" },
+  { keywords: ["sao paulo"], image: "/images/news/sao-paulo.jpg" },
+  { keywords: ["fluminense"], image: "/images/news/fluminense.jpg" },
+  { keywords: ["atletico mineiro"], image: "/images/news/atletico-mineiro.jpg" },
+  { keywords: ["botafogo"], image: "/images/news/botafogo.jpg" },
+  { keywords: ["penarol"], image: "/images/news/penarol.jpg" },
+  { keywords: ["nacional"], image: "/images/news/nacional.jpg" },
+  { keywords: ["real madrid"], image: "/images/news/real-madrid.jpg" },
+  { keywords: ["fc barcelona", "barcelona", "barca"], image: "/images/news/fc-barcelona.jpg" },
+  { keywords: ["atletico madrid", "atletico de madrid"], image: "/images/news/atletico-madrid.jpg" },
+  { keywords: ["manchester city"], image: "/images/news/manchester-city.jpg" },
+  { keywords: ["liverpool"], image: "/images/news/liverpool.jpg" },
+  { keywords: ["arsenal"], image: "/images/news/arsenal.jpg" },
+  { keywords: ["chelsea"], image: "/images/news/chelsea.jpg" },
+  { keywords: ["manchester united"], image: "/images/news/manchester-united.jpg" },
+  { keywords: ["inter de milan", "inter milan"], image: "/images/news/inter-milan.jpg" },
+  { keywords: ["ac milan"], image: "/images/news/ac-milan.jpg" },
+  { keywords: ["juventus"], image: "/images/news/juventus.jpg" },
+  { keywords: ["bayern munich", "bayern"], image: "/images/news/bayern-munich.jpg" },
+  { keywords: ["bayer leverkusen", "leverkusen"], image: "/images/news/bayer-leverkusen.jpg" },
+  { keywords: ["borussia dortmund", "dortmund"], image: "/images/news/borussia-dortmund.jpg" },
+  { keywords: ["paris saint-germain", "psg"], image: "/images/news/psg.jpg" },
+  { keywords: ["inter miami"], image: "/images/news/inter-miami.jpg" },
+  { keywords: ["al-nassr", "al nassr"], image: "/images/news/al-nassr.jpg" },
+
+  // ==========================================
+  // 🏆 6. TORNEOS (RESPALDO TEMÁTICO)
+  // ==========================================
+  { keywords: ["copa libertadores", "libertadores"], image: "/images/news/copa-libertadores.jpg" },
+  { keywords: ["copa sudamericana", "sudamericana"], image: "/images/news/copa-sudamericana.jpg" },
   { keywords: ["champions league"], image: "/images/news/champions-league.jpg" },
-  { keywords: ["tabilo", "jarry", "garin", "barrios"], image: "/images/news/tenis-chile.jpg" },
 ];
+
 
 function normalizeStr(text: string) {
   return text
@@ -66,13 +164,14 @@ function normalizeStr(text: string) {
     .replace(/[\u0300-\u036f]/g, "");
 }
 
-const SITE_URL = "tribunacentral.vercel.app";
+const SITE_URL = "https://tribunacentral.vercel.app";
 
 export function getLocalMockImage(title: string): string | null {
   const norm = normalizeStr(title);
   for (const entry of LOCAL_MOCK_BANK) {
     if (entry.keywords.some((kw) => norm.includes(normalizeStr(kw)))) {
-      return `${SITE_URL}${entry.image}`;
+      // Devuelve la ruta local limpia empezando por "/" (funciona en localhost y en Vercel)
+      return entry.image;
     }
   }
   return null;
@@ -89,11 +188,11 @@ const FALLBACK_SPORTS_PHOTOS = {
     unsplashImg("1554068865-24cecd4e34b8"),
   ],
   football: [
-    unsplashImg("1508098682722-e99c43a406b2"),
     unsplashImg("1579952363873-27f3bade9f55"),
     unsplashImg("1522778119026-d647f0596c20"),
+    unsplashImg("1517466787929-bc90951d0974"),
   ],
-};
+}
 
 function detectEntityFromTitle(title: string): string | null {
   const normTitle = normalizeStr(title);
