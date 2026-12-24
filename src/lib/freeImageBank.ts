@@ -52,7 +52,7 @@ const LOCAL_MOCK_BANK: { keywords: string[]; image: string }[] = [
   // ==========================================
   // 🇨🇱 1. FUTBOLISTAS CHILENOS MÁS IMPORTANTES
   // ==========================================
-  { keywords: ["alexis sanchez", "alexis"], image: "/images/news/alexis-sanchez.jpg" },
+  { keywords: ["alexis sanchez", "alexis"], image: "/images/news/alexis.jpg" },
   { keywords: ["arturo vidal", "vidal"], image: "/images/news/arturo-vidal.jpg" },
   { keywords: ["dario osorio", "osorio"], image: "/images/news/dario-osorio.jpg" },
   { keywords: ["ben brereton", "brereton"], image: "/images/news/ben-brereton.jpg" },
@@ -90,9 +90,9 @@ const LOCAL_MOCK_BANK: { keywords: string[]; image: string }[] = [
   // ==========================================
   // 🇨🇱 3. TOP 10 TENISTAS CHILENOS (ATP / CHALLENGER)
   // ==========================================
-  { keywords: ["alejandro tabilo", "tabilo"], image: "/images/news/alejandro-tabilo.jpg" },
+  { keywords: ["alejandro tabilo", "tabilo"], image: "/images/news/tabilo.jpg" },
   { keywords: ["nicolas jarry", "jarry"], image: "/images/news/nicolas-jarry.jpg" },
-  { keywords: ["cristian garin", "garin"], image: "/images/news/cristian-garin.jpg" },
+  { keywords: ["cristian garin", "garin"], image: "/images/news/garin.jpg" },
   { keywords: ["tomas barrios", "barrios"], image: "/images/news/tomas-barrios.jpg" },
   { keywords: ["matias soto"], image: "/images/news/matias-soto.jpg" },
   { keywords: ["gonzalo lama"], image: "/images/news/tenis-chile.jpg" },
