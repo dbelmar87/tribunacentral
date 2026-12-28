@@ -5,6 +5,7 @@ import Navbar from "@/components/Navbar/Navbar";
 import TodayMatchesWidget from "@/components/TodayMatchesWidget";
 import AtpRankingWidget from "@/components/AtpRankingWidget";
 import StandingsWidget from "@/components/StandingsWidget";
+import CupBannersWidget from "@/components/CupBannersWidget";
 import { Suspense } from "react";
 
 interface Article {
@@ -189,9 +190,11 @@ export default function HomePage() {
           </Suspense>
 
           <aside className="space-y-6 lg:col-span-4">
+          <CupBannersWidget />
             <StandingsWidget />
             <AtpRankingWidget />
-            <WeeklyPoll />
+            
+            {/* <WeeklyPoll /> */}
           </aside>
         </div>
       </main>
