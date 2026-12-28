@@ -80,20 +80,14 @@ function NavbarContent() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        {/* Logo */}
-        <Link href="/" className="flex items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-red-600 text-sm font-black tracking-tighter text-white shadow-sm">
-            TC
-          </span>
-          <div className="flex flex-col">
-            <span className="text-base font-black leading-none tracking-tight text-slate-900">
-              Tribuna Central
-            </span>
-            <span className="text-[10px] font-bold uppercase tracking-widest text-red-600">
-              100% Sin Humo
-            </span>
-          </div>
+      <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8 md:h-24">
+       {/* Logo */}
+        <Link href="/" className="flex shrink-0 items-center gap-2.5">
+          <img
+          src="/images/logo-tc.png"
+          alt="Tribuna Central"
+          className="h-14 w-auto object-contain md:h-[72px]"
+          />
         </Link>
 
         {/* Navegación Desktop */}
