@@ -102,15 +102,14 @@ function parseGoogleNewsRss(xml: string): RssItem[] {
 }
 
 function buildGoogleNewsRss(query: string): string {
-  const url = new URL("https://news.google.com");
+  const url = new URL("https://google.com");
   url.pathname = "/rss/search";
-  url.searchParams.set("q", query);
+  url.searchParams.set("q", `${query} when:1d`);
   url.searchParams.set("hl", "es-419");
   url.searchParams.set("gl", "CL");
   url.searchParams.set("ceid", "CL:es-419");
   return url.toString();
 }
-
 
 const RSS_FEEDS = [
   {
@@ -432,6 +431,16 @@ export async function GET(request: Request) {
       const xmlText = await response.text();
       const rawItems = parseGoogleNewsRss(xmlText);
 
+      const MAX_AGE_MS = 24 * 60 * 60 * 1000; // Estricto: máximo 24 horas de antigüedad
+
+      const todayChile = new Date().toLocaleDateString("es-CL", {
+        timeZone: "America/Santiago",
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      });
+      
+
       const recentItems = rawItems
         .sort((a, b) => {
           const timeA = a.pubDate ? new Date(a.pubDate).getTime() : 0;
@@ -439,7 +448,7 @@ export async function GET(request: Request) {
           return timeB - timeA;
         })
         .filter((item) => {
-          if (!item.pubDate) return true;
+          if (!item.pubDate) return false; // Si no trae fecha de publicación, se descarta
           const pubTime = new Date(item.pubDate).getTime();
           return !Number.isNaN(pubTime) && now - pubTime <= MAX_AGE_MS;
         });
@@ -491,6 +500,9 @@ export async function GET(request: Request) {
             - Tenis Élite: Grand Slams y Masters 1000 (desde rondas principales / cuartos de final o duelos destacados).
 
           CONDICIONES DE RECHAZO INMEDIATO ({"reject": true}):
+          FECHA ACTUAL: ${todayChile}.
+          - RECHAZA ({"reject": true}) cualquier noticia de archivo, efemérides ("un día como hoy"), recuerdos históricos o eventos que ya ocurrieron hace semanas/meses/años aunque el medio los haya republicado hoy. Solo aprueba actualidad deportiva inmediata.
+
           - Deportes distintos a fútbol o tenis.
           - Partidos de ligas europeas o copas sudamericanas entre equipos menores/media tabla donde NO haya chilenos ni clubes grandes de la lista.
           - Tenis femenino (WTA, salvo participación directa de una chilena en torneos profesionales), torneos ITF/Futures o Challengers sin chilenos.
