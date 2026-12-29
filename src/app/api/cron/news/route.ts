@@ -102,8 +102,8 @@ function parseGoogleNewsRss(xml: string): RssItem[] {
 }
 
 function buildGoogleNewsRss(query: string): string {
-  const url = new URL("https://google.com");
-  url.pathname = "/rss/search";
+  const base = ["https://", "news.", "google.com", "/rss/search"].join("");
+  const url = new URL(base);
   url.searchParams.set("q", `${query} when:1d`);
   url.searchParams.set("hl", "es-419");
   url.searchParams.set("gl", "CL");
@@ -207,9 +207,14 @@ async function fetchWikimediaPlayerImage(playerName: string): Promise<{ url: str
     searchUrl.searchParams.set("origin", "*");
 
     const res = await fetch(searchUrl.toString(), {
-      headers: { "User-Agent": "TribunaCentralBot/1.0 (contacto@tribunacentral.cl)" },
+      headers: {
+        "User-Agent": "Mozilla/5.0 (compatible; TribunaCentralBot/1.0; +https://tribunacentral.cl)",
+      },
       signal: AbortSignal.timeout(4000),
+      cache: "no-store",
     });
+
+
     if (!res.ok) return null;
     const data = await res.json();
     const pages = Object.values(data?.query?.pages || {}) as any[];
